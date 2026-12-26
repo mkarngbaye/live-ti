@@ -1,0 +1,23 @@
+{
+ "name": "Live.T1",
+ "short_name": "Live.T1",
+ "description": "Scan and rate food, supplements, cosmetics, cleaners and clothing.",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "background_color": "#ffd83a",
+ "theme_color": "#ffd83a",
+ "icons": [
+  {
+   "src": "icon-180.png",
+   "sizes": "180x180",
+   "type": "image/png"
+  },
+  {
+   "src": "icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any"
+  }
+ ]
+}
