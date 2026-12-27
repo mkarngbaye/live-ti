@@ -9,9 +9,10 @@ const write=n=>{localStorage.setItem(KEY,JSON.stringify(n));S=n;for(const[c,cb]o
 const snap=c=>({docs:Object.keys(S).filter(k=>k.startsWith(c+'/')).map(k=>({id:k.slice(c.length+1),data:()=>S[k]}))});
 const db={collection:c=>({get:async()=>snap(c),onSnapshot:cb=>{subs.push([c,cb]);cb(snap(c))}}),
   doc:p=>({get:async()=>({exists:p in S,data:()=>S[p]}),set:async v=>write({...S,[p]:JSON.parse(JSON.stringify(v))}),delete:async()=>{const n={...S};delete n[p];write(n)}})};
-const backup=()=>JSON.stringify({app:'Live.T1',at:Date.now(),data:S});
+// The USDA key stays out of backups.
+const backup=()=>JSON.stringify({app:'Live.T1',at:Date.now(),data:Object.fromEntries(Object.entries(S).filter(([k])=>k!=='prefs/usda'))});
 function restore(t){const b=JSON.parse(t);if(b?.app!=='Live.T1'||!b.data||typeof b.data!=='object')throw Error('not a backup');
-  const ok=Object.fromEntries(Object.entries(b.data).filter(([k,v])=>/^(scans|folders|feedback|prefs)\/[\w-]+$/.test(k)&&v&&typeof v==='object'));write({...S,...ok});return Object.keys(ok).filter(k=>k.startsWith('scans/')).length}
+  const ok=Object.fromEntries(Object.entries(b.data).filter(([k,v])=>/^(scans|folders|feedback|prefs|groc)\/[\w-]+$/.test(k)&&v&&typeof v==='object'));write({...S,...ok});return Object.keys(ok).filter(k=>k.startsWith('scans/')).length}
 
 // ---------- text to ingredients ----------
 const lev=(a,b,max)=>{if(Math.abs(a.length-b.length)>max)return 99;let p=Array.from({length:b.length+1},(_,i)=>i);
@@ -103,7 +104,7 @@ const here=f=>new URL(f,location.href).href,tag=src=>new Promise((ok,no)=>{const
 let eng;const engine=on=>eng||=(async()=>{if(!window.Tesseract)await tag('ocr.js');const w=await Tesseract.createWorker('eng',1,{workerPath:here('ocr-worker.js'),corePath:here('ocr-core.js'),langPath:here('.').replace(/\/$/,''),workerBlobURL:false,logger:m=>eng.on?.(m)});await w.setParameters({tessedit_pageseg_mode:'3',preserve_interword_spaces:'0'});return w})().catch(e=>{eng=null;throw e});
 // Evens out lighting so pale print on a colored box reads like black on white.
 function even(im,invert,turn,o={}){
-  const W=im.naturalWidth||im.width,H=im.naturalHeight||im.height,k=Math.min(3,(o.size||2200)/Math.max(W,H)),gain=o.gain||4,base=o.base||215,c=document.createElement('canvas'),x=c.getContext('2d',{willReadFrequently:true}),w=Math.round(W*k),h=Math.round(H*k);
+  const W=im.naturalWidth||im.width,H=im.naturalHeight||im.height,sx=o.wide||1,k=Math.min(3,(o.size||2200)/Math.max(W*sx,H)),gain=o.gain||4,base=o.base||215,c=document.createElement('canvas'),x=c.getContext('2d',{willReadFrequently:true}),w=Math.round(W*sx*k),h=Math.round(H*k);
   c.width=turn?h:w;c.height=turn?w:h;if(turn){x.translate(turn>0?h:0,turn>0?0:w);x.rotate(turn*Math.PI/2)}x.drawImage(im,0,0,w,h);
   const d=x.getImageData(0,0,c.width,c.height),p=d.data,cw=c.width,ch=c.height,g=new Float32Array(cw*ch),I=new Float64Array((cw+1)*(ch+1)),r=Math.round(cw/(o.r||45));
   for(let i=0;i<g.length;i++)g[i]=.3*p[i*4]+.59*p[i*4+1]+.11*p[i*4+2];
@@ -112,14 +113,34 @@ function even(im,invert,turn,o={}){
     let v=(g[y*cw+q]-m)*(invert?-1:1);v=Math.max(0,Math.min(255,base+v*gain));const i=(y*cw+q)*4;p[i]=p[i+1]=p[i+2]=v}
   x.putImageData(d,0,0);return c;
 }
+// Several reads of the same label, combined: an ingredient one read garbled is often clean in another.
+const pairs=s=>{const n=norm(s).replace(/ /g,''),m=new Set();for(let i=0;i<n.length-1;i++)m.add(n.slice(i,i+2));return m},alike=(a,b)=>{const x=pairs(a),y=pairs(b);let h=0;for(const p of x)if(y.has(p))h++;return 2*h/(x.size+y.size||1)};
+function merge(reads,cat){
+  const best=reads.reduce((a,b)=>b.n>a.n?b:a),ok=x=>LC.find(cat,x),out=best.list.map(x=>({x,ok:!!ok(x)})),key=x=>norm(x).replace(/^organic /,'');
+  const ex=x=>LC.exact(cat,x),cand=new Map();
+  for(const r of reads)if(r!==best)r.list.forEach((x,i)=>{if(!ok(x))return;const k=ex(x)||key(x),c=cand.get(k)||{x,n:0,ex:!!ex(x),at:i/r.list.length};c.n++;cand.set(k,c)});
+  const twin=(a,b)=>ex(a)&&ex(b)?ex(a)===ex(b):alike(a,b)>.5;
+  for(const c of[...cand.values()].sort((a,b)=>b.ex-a.ex||b.n-a.n)){
+    const t=out.findIndex(o=>twin(o.x,c.x));if(t>=0){if(c.ex&&!ex(out[t].x))out[t]={x:c.x,ok:true};continue}
+    let bi=-1,bs=.34;out.forEach((o,i)=>{if(o.ok)return;const s=alike(o.x,c.x)-Math.abs(i/out.length-c.at)*.3;if(s>bs){bs=s;bi=i}});
+    if(bi>=0)out[bi]={x:c.x,ok:true};else if(c.ex&&(c.n>1||norm(c.x).length>9))out.splice(Math.round(c.at*out.length),0,{x:c.x,ok:true})}
+  // The same ingredient twice: keep the clean spelling.
+  for(let i=out.length-1;i>=0;i--)if(!ex(out[i].x)&&out.some((o,j)=>j!==i&&ex(o.x)&&alike(o.x,out[i].x)>.5))out.splice(i,1);
+  // Scraps left over once the real ingredients are in.
+  return out.filter(o=>o.ok||norm(o.x).replace(/ /g,'').length>6).map(o=>o.x);
+}
 async function photo(blob,cat,tell){
-  const w=await engine(),url=URL.createObjectURL(blob);let best={text:'',n:-99};
+  const w=await engine(),url=URL.createObjectURL(blob);let reads=[];
   try{const im=new Image();im.src=url;await im.decode();let i=0;
-    for(const[inv,turn,o,m]of[[0,0,{gain:6,r:70},'6'],[1,0,{gain:6,r:70},'6'],[0,0,{gain:2.5},'3'],[1,0,{gain:2.5},'3'],[0,1,{gain:4},'3'],[0,-1,{gain:4},'3']]){i++;eng.on=m=>m.status==='recognizing text'&&tell?.(i,Math.round(m.progress*100));
-      await w.setParameters({tessedit_pageseg_mode:m});const{data}=await w.recognize(even(im,inv,turn,o)),r=parse(data.text,cat,true),k=r.list.filter(x=>LC.find(r.category,x)).length,v=Object.values(r.facts).filter(v=>v!=null).length,n=k*2-(r.list.length-k)*.5+v*2;
-      if(n>best.n)best={text:data.text,n};if((k>=5&&k>=r.list.length*.85)||v>=5||(r.category==='Clothing'&&k>=2)||(i===4&&best.n>=6))break}
+    const good=r=>(r.k>=8&&r.k>=r.list.length*.92)||r.v>=5,many=()=>Math.max(0,...reads.map(r=>r.k));
+    for(const[inv,turn,o,m]of[[0,0,{gain:2.5,wide:1.6},'6'],[0,0,{gain:3,r:20,size:1600,wide:1.6},'6'],[0,0,{gain:6,r:70},'6'],[0,0,{gain:3,r:20,wide:1.6},'4'],[0,0,{gain:2.5,wide:1.35},'6'],[1,0,{gain:6,r:70},'6'],[1,0,{gain:2.5,wide:1.35},'6'],[0,1,{gain:4},'3'],[0,-1,{gain:4},'3']]){
+      i++;if((inv||turn)&&many()>=6)break;eng.on=m=>m.status==='recognizing text'&&tell?.(i,Math.round(m.progress*100));
+      await w.setParameters({tessedit_pageseg_mode:m});const{data}=await w.recognize(even(im,inv,turn,o)),r=parse(data.text,cat,true),k=r.list.filter(x=>LC.find(r.category,x)).length,v=Object.values(r.facts).filter(v=>v!=null).length;
+      reads.push({...r,text:data.text,k,v,n:k*2-(r.list.length-k)*.5+v*2});if(good(reads.at(-1)))break}
   }finally{URL.revokeObjectURL(url)}
-  return best.text;
+  const top=reads.reduce((a,b)=>b.n>a.n?b:a);if(top.k<3)return top.text;
+  const same=reads.filter(r=>r.category===top.category&&r.k>=3);
+  return'Ingredients: '+merge(same,top.category).map(x=>x.replace(/[,;:]/g,' ')).join(', ')+'. Contains: '+top.text.replace(/ingredients?/ig,' ');
 }
 // Front of the package: the biggest words are usually the brand and name.
 async function front(blob,tell){
@@ -136,7 +157,7 @@ async function front(blob,tell){
 const HOST={food:'https://world.openfoodfacts.org',beauty:'https://world.openbeautyfacts.org'},NAME={food:'Open Food Facts',beauty:'Open Beauty Facts'};
 const IMG=/^https:\/\/[a-z]+\.open(food|beauty)facts\.(org|net)\//;
 const FIELDS='code,product_name,product_name_en,brands,lang,ingredients_text,ingredients_text_en,nutriments,serving_quantity,labels_tags,categories_tags,image_front_small_url';
-async function get(url){const a=new AbortController(),t=setTimeout(()=>a.abort(),15000);try{const r=await fetch(url,{signal:a.signal});if(r.status===404)return null;if(r.status===429||r.status===503)throw{code:'slow'};if(!r.ok)throw{code:'down'};return await r.json()}catch(e){throw e?.code&&typeof e.code==='string'?e:{code:navigator.onLine===false?'offline':'down'}}finally{clearTimeout(t)}}
+async function get(url){const a=new AbortController(),t=setTimeout(()=>a.abort(),15000);try{const r=await fetch(url,{signal:a.signal});if(r.status===404)return null;if(r.status===403||r.status===401)throw{code:'key'};if(r.status===429||r.status===503)throw{code:'slow'};if(!r.ok)throw{code:'down'};return await r.json()}catch(e){throw e?.code&&typeof e.code==='string'?e:{code:navigator.onLine===false?'offline':'down'}}finally{clearTimeout(t)}}
 function facts(p){
   const n=p.nutriments||{},q=+p.serving_quantity||0,v=(k,m=1)=>{let x=n[k+'_serving'];if(x==null||x==='')x=q&&n[k+'_100g']!=null?n[k+'_100g']*q/100:null;return x==null||!isFinite(x)?null:Math.round(x*m*10)/10};
   const f={sugar:v('added-sugars'),sodium:v('sodium',1e3),satfat:v('saturated-fat'),protein:v('proteins'),carbs:v('carbohydrates'),calories:v('energy-kcal'),fiber:v('fiber'),iron:v('iron',1e3),calcium:v('calcium',1e3),potassium:v('potassium',1e3),magnesium:v('magnesium',1e3),zinc:v('zinc',1e3),vitd:v('vitamin-d',1e6),vitc:v('vitamin-c',1e3),b12:v('vitamin-b12',1e6),folate:v('vitamin-b9',1e6)??v('folates',1e6)};
@@ -153,16 +174,52 @@ function product(p,db){
   return{name,category:sort(category,kind,r.list),list:r.list,facts:facts(p),seal:lab.some(l=>/^en:(organic|usda-organic|eu-organic|ecocert|cosmos-organic|gots)/.test(l)),certs:[['USDA Organic',/usda-organic/],['NSF',/nsf/],['USP',/usp-verified/],['Informed Sport',/informed-/]].filter(([,x])=>lab.some(l=>x.test(l))).map(([n])=>n),
     img:IMG.test(p.image_front_small_url||'')?p.image_front_small_url:'',barcode:String(p.code||''),cats,db,type:kind,foreign:!en&&!!p.ingredients_text,sources:p.code?[{title:NAME[db],url:`${HOST[db]}/product/${encodeURIComponent(p.code)}`}]:[]};
 }
+// ---------- USDA FoodData Central: brand and store-brand food, by barcode ----------
+const USDA='https://api.nal.usda.gov/fdc/v1',ukey=()=>S['prefs/usda']?.key||'';
+const NUM={539:'sugar',307:'sodium',606:'satfat',203:'protein',205:'carbs',208:'calories',291:'fiber',303:'iron',301:'calcium',306:'potassium',304:'magnesium',309:'zinc',328:'vitd',401:'vitc',418:'b12',417:'folate'};
+const title=s=>String(s||'').trim().replace(/\s+/g,' ').toLowerCase().replace(/(^|[\s(&\/-])([a-z])/g,(m,a,b)=>a+b.toUpperCase());
+const uget=(path,q,key=ukey())=>get(`${USDA}${path}?api_key=${encodeURIComponent(key)}${q||''}`);
+function ufacts(p){
+  // Amounts come per 100 g or ml, so turn them into one serving.
+  const f={},q=/^(g|grm|ml|mlt)$/i.test(p.servingSizeUnit||'')?+p.servingSize||0:0;if(!q)return f;let total=null;
+  for(const n of p.foodNutrients||[]){const no=n.nutrientNumber??n.number??n.nutrient?.number,v=n.value??n.amount;if(v==null)continue;if(+no===269)total=v;const k=NUM[no];if(k)f[k]=Math.round(v*q/10)/10}
+  if(f.sugar==null&&total===0)f.sugar=0;for(const[k,[,,dv]]of Object.entries(LC.NUT))if(f[k]>dv*30)f[k]=null;return f;
+}
+function uproduct(p){
+  const brand=title(p.brandName||p.brandOwner).replace(/,? (Inc|Llc|Co|Corp|Company|Ltd)\b\.?.*$/i,''),d=title(p.description),name=brand&&!norm(d).includes(norm(brand))?brand+' '+d:d;
+  const r=p.ingredients?parse('Ingredients: '+p.ingredients,'Food'):{list:[]},supp=/supplement|vitamin/i.test(p.foodCategory||p.brandedFoodCategory||'')&&!/protein/i.test(d);
+  return{name,category:supp?'Supplements':'Food',list:r.list,facts:ufacts(p),seal:false,certs:[],barcode:String(p.gtinUpc||''),cats:[],db:'',type:type(d+' '+(p.foodCategory||''),'Food'),img:'',foreign:false,sources:p.fdcId?[{title:'USDA FoodData Central',url:'https://fdc.nal.usda.gov/food-details/'+encodeURIComponent(p.fdcId)+'/nutrients'}]:[]};
+}
+async function ubarcode(code){
+  if(!ukey())return null;const b=bare(code),forms=[...new Set([12,13,14].map(n=>b.padStart(n,'0')))].filter(x=>x.length>=b.length);
+  const j=await uget('/foods/search',`&query=${encodeURIComponent(forms.join(' '))}&dataType=Branded&pageSize=25`),day=p=>Date.parse(p.publishedDate||p.publicationDate||0)||0;
+  const hit=(j?.foods||[]).filter(p=>bare(p.gtinUpc)===b).sort((a,c)=>(c.ingredients?1:0)-(a.ingredients?1:0)||day(c)-day(a))[0];if(!hit)return null;
+  if(!hit.servingSize)try{Object.assign(hit,Object.fromEntries(Object.entries(await uget('/food/'+encodeURIComponent(hit.fdcId))||{}).filter(([k])=>/^serving|^foodNutrients$/.test(k))))}catch{}
+  return uproduct(hit);
+}
+const usearch=async q=>{if(!ukey())return[];const j=await uget('/foods/search',`&query=${encodeURIComponent(q.split(/\s+/).map(w=>'+'+w.replace(/[^\w'-]/g,'')).filter(w=>w.length>1).join(' '))}&dataType=Branded&pageSize=10`),seen=new Set();
+  return(j?.foods||[]).filter(p=>p.gtinUpc&&!seen.has(bare(p.gtinUpc))&&seen.add(bare(p.gtinUpc))).map(uproduct).filter(p=>p.name)};
+// Tries a key before saving it.
+async function usdaKey(key){const j=await uget('/foods/search','&query=oats&dataType=Branded&pageSize=1',key);if(!Array.isArray(j?.foods))throw{code:'down'};await db.doc('prefs/usda').set({key})}
+// Products added to Live itself (products.js). Checked first, works with no signal.
+const bare=c=>String(c||'').replace(/\D/g,'').replace(/^0+/,''),mine=p=>({name:p.name,category:p.category,list:p.ingredients.split(';').map(x=>x.trim()).filter(Boolean),facts:p.facts||{},seal:!!p.organic,certs:p.seals||[],barcode:p.barcode,cats:[],db:'',type:type(p.name,p.category),img:'',own:true,sources:[]});
 async function barcode(code){
+  const own=(globalThis.PRODUCTS||[]).find(p=>bare(p.barcode)===bare(code));if(own)return mine(own);
   const q=`/api/v2/product/${code}.json?fields=${FIELDS}`;let half=null,err=null,ok=0;
+  let u=null,uerr=null;const up=ubarcode(code).then(r=>u=r,e=>{uerr=e});
   const got=await Promise.all(Object.keys(HOST).map(async k=>{try{const j=await get(HOST[k]+q);ok++;return j?.product&&j.status!==0?product(j.product,k):null}catch(e){err=e;return null}}));
+  await up;
+  // USDA first for ingredients. The free database adds the picture, organic seal and swaps.
+  if(u?.list.length){const o=got.find(r=>r&&r.db==='food');return o?{...u,barcode:code,img:o.img,seal:o.seal,certs:o.certs,cats:o.cats,db:o.cats.length?o.db:'',type:u.type||o.type,facts:{...o.facts,...Object.fromEntries(Object.entries(u.facts).filter(([,v])=>v!=null))},sources:[...u.sources,...o.sources]}:{...u,barcode:code}}
   for(const r of got)if(r){if(r.list.length)return r;half||=r}
-  if(half)return half;if(err&&ok<2)throw err;return null;
+  half||=u;
+  if(half)return half;if(err&&ok<2)throw err;if(uerr)throw uerr;return null;
 }
 const DBS=c=>skin(c)?['beauty']:c==='Food'?['food']:['food','beauty'];
 const find=(k,q,org,n)=>get(`${HOST[k]}/cgi/search.pl?search_terms=${encodeURIComponent(q)}&search_simple=1&action=process&json=1&sort_by=unique_scans_n&page_size=${n}${org?'&tagtype_0=labels&tag_contains_0=contains&tag_0=organic':''}&fields=${FIELDS}`).then(j=>(j?.products||[]).map(p=>product(p,k)).filter(p=>p.name&&p.barcode));
 async function search(q,cat){
-  let err=null;const l=(await Promise.all(DBS(cat).map(k=>find(k,q,0,10).catch(e=>{err=e;return[]})))).flat();if(!l.length&&err)throw err;return l.filter((p,i)=>!OUT(p.category)&&l.findIndex(q=>q.barcode===p.barcode)===i);
+  const words=norm(q).split(' ').filter(w=>w.length>2),own=(globalThis.PRODUCTS||[]).filter(p=>words.length&&words.filter(w=>norm(p.name).includes(w)).length>=Math.max(1,words.length*.6)).map(mine);
+  let err=null;const l=(await Promise.all(DBS(cat).map(k=>find(k,q,0,10).catch(e=>{err=e;return[]})))).flat();if(!skin(cat)){const u=await usearch(q).catch(e=>{err=e;return[]});l.push(...u.filter(p=>!l.some(o=>bare(o.barcode)===bare(p.barcode))));l.sort((a,b)=>(b.list.length?1:0)-(a.list.length?1:0))}l.unshift(...own);if(!l.length&&err)throw err;return l.filter((p,i)=>!OUT(p.category)&&l.findIndex(q=>q.barcode===p.barcode)===i);
 }
 // Something to switch to, every time: organic first, then cleaner. "need" means the person wants organic.
 async function swaps(x,ctx,need){
@@ -175,6 +232,6 @@ async function swaps(x,ctx,need){
   for(const[org,f]of tries){if(out.length>=3||(!org&&out.length))break;try{take(await f(),org);ok++}catch(e){err=e;if(e.code==='offline'||e.code==='slow')break}}
   if(!ok&&err)throw err;return out.sort((a,b)=>(b.seal?1:0)-(a.seal?1:0)||b.score-a.score).slice(0,3);
 }
-globalThis.RD={db,backup,restore,parse,photo,barcode,search,swaps,tag,front,type,sort,skin,OUT,TYPES,IMG};
+globalThis.RD={usdaKey,ukey,db,backup,restore,parse,photo,barcode,search,swaps,tag,front,type,sort,skin,OUT,TYPES,IMG};
 if(typeof navigator!=='undefined')navigator.storage?.persist?.().catch?.(()=>{});
 }

@@ -84,10 +84,16 @@ details{border-top:1.5px solid var(--line);padding-top:4px}summary{min-height:46
 #list span{overflow-wrap:anywhere;line-height:1.25}#list em{display:block;font-style:normal;font-weight:500;font-size:14px;color:var(--soft)}
 #empty:not(:empty){background:var(--card);border-radius:24px;padding:22px;text-align:center;font-weight:600}#undo{display:flex;gap:12px;align-items:center}
 #v-rules .card p{margin-bottom:10px}#how h3,#wfoods h3{border-top:1.5px solid var(--line);padding-top:14px;margin:16px 0 4px}#how h3:first-child{border:0;margin:0 0 4px;padding:0}
+/* Grocery list */
+#gl{display:grid;gap:14px}#gl section{background:var(--card);border-radius:24px;padding:14px 16px 6px}#gl h3{font-size:16px;color:var(--soft);display:flex;gap:8px;align-items:center}
+.gi{display:grid;grid-template-columns:32px 1fr auto 44px;gap:8px;align-items:center;border-bottom:1.5px solid var(--line);padding:4px 0}.gi:last-child{border:0}.gi input[type=checkbox]{width:26px;height:26px;accent-color:var(--good);margin:0}
+.gi input[type=text]{border:0;background:none;padding:6px 0;min-height:46px;font-weight:700;border-radius:6px;text-overflow:ellipsis}.gi.done input[type=text]{text-decoration:line-through;color:var(--soft);font-weight:500}
+.gi .sc{background:var(--c);color:var(--card);width:40px;height:40px;min-height:0;border-radius:50%;padding:0;font-weight:900}.gi .x{background:none;padding:0;min-height:44px;color:var(--soft);font-size:22px}.gi .sg{grid-column:2/-1;font-size:14px;margin:0 0 8px;justify-content:start;text-align:left;min-height:44px}
+#gideas .chips button::before{content:"+ "}#who{grid-template-columns:1fr auto auto}
 /* Pop-ups and tabs */
 dialog{border:0;border-radius:26px;background:var(--card);color:var(--ink);padding:16px;width:min(640px,calc(100vw - 20px));max-width:none}dialog[open]{display:grid;gap:12px}dialog::backdrop{background:#0d1f17cc}
 #vid{width:100%;max-height:56vh;object-fit:cover;background:#000;display:block;border-radius:18px}#cropb{position:relative;overflow:hidden;border-radius:14px;touch-action:none;justify-self:center;user-select:none;-webkit-user-select:none;line-height:0}#cropi{max-width:100%;max-height:56vh;display:block;pointer-events:none}#box{position:absolute;border:3px solid #ffd76a;box-shadow:0 0 0 2px #17382b,0 0 0 2000px #0d1f1799}
-nav{position:fixed;inset:auto 0 0;z-index:5;background:var(--card);box-shadow:0 -4px 20px #17382b1c;padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px))}nav div{max-width:660px;margin:auto;display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+nav{position:fixed;inset:auto 0 0;z-index:5;background:var(--card);box-shadow:0 -4px 20px #17382b1c;padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px))}nav div{max-width:660px;margin:auto;display:grid;grid-template-columns:repeat(5,1fr);gap:3px}
 nav button{flex-direction:column;gap:1px;background:none;min-height:54px;padding:4px;font-size:13px;color:var(--soft)}nav button[aria-current=page]{background:var(--tint);color:var(--ink)}
 #msg{position:fixed;inset:auto 12px calc(76px + env(safe-area-inset-bottom,0px));z-index:4;max-width:640px;margin:auto;background:var(--ink);color:var(--card);font-weight:700;border-radius:18px;padding:13px 16px;text-align:center}
 </style>
@@ -105,7 +111,8 @@ nav button{flex-direction:column;gap:1px;background:none;min-height:54px;padding
   <g fill="#ff6f52"><circle cx="69" cy="149" r="8"/><circle cx="107" cy="153" r="7"/></g><g fill="#ffdc7a"><circle cx="69" cy="149" r="3"/><circle cx="107" cy="153" r="2.6"/></g>
 </svg><div><h1>Live.T1</h1><p id="hello">Hey there. What are we checking?</p></div></header>
 <main>
-<div class="view" id="v-scan"><section id="scan" class="card" aria-label="Scan a product">
+<div class="view" id="v-scan"><form id="who" class="card row" hidden><input id="whon" type="text" maxlength="24" autocomplete="given-name" aria-label="What should we call you?" placeholder="Your first name"><button class="main">Save</button><button type="button" id="whox">Skip</button></form>
+<section id="scan" class="card" aria-label="Scan a product">
   <div class="chips" id="cats" role="group" aria-label="Product type"></div>
   <div class="two">
     <button type="button" class="main" id="scanb"><svg width="30" height="26" viewBox="0 0 30 26" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" aria-hidden="true"><path d="M2 7V4q0-2 2-2h4M22 2h4q2 0 2 2v3M28 19v3q0 2-2 2h-4M8 24H4q-2 0-2-2v-3M9 8v10M13.5 8v10M17 8v10M21 8v10"/></svg>Scan barcode</button>
@@ -136,6 +143,15 @@ nav button{flex-direction:column;gap:1px;background:none;min-height:54px;padding
   <p id="empty">Loading your shelf.</p>
   <div id="list"></div>
 </section></div>
+<div class="view" id="v-groc" hidden>
+  <h2>Grocery list</h2>
+  <form class="row" id="ga"><input id="gn" type="text" maxlength="300" autocomplete="off" aria-label="Add to your grocery list" placeholder="Apples, oat milk, bread"><button class="main">Add</button></form>
+  <p class="small" id="gs"></p>
+  <div id="gl"></div>
+  <div class="two" id="gb" hidden><button id="gshare">Send list</button><button id="gclear">Clear checked</button></div>
+  <div id="gundo" hidden><button id="gub">Undo clear</button></div>
+  <div id="gideas" style="display:grid;gap:12px"></div>
+</div>
 <div class="view" id="v-feedback" hidden>
   <h2>Feedback</h2>
   <p>Log anything off or missing. Then tap Copy for Claude, paste it in your Claude chat, and ask for fixes.</p>
@@ -149,6 +165,7 @@ nav button{flex-direction:column;gap:1px;background:none;min-height:54px;padding
   <p id="fbe"></p><div id="fbl" style="display:grid;gap:8px"></div>
 </div>
 <div class="view" id="v-rules" hidden>
+<h2>Your name</h2><section class="card"><form class="row" id="me"><input id="men" type="text" maxlength="24" autocomplete="given-name" aria-label="Your first name" placeholder="First name"><button>Save</button></form><p class="small" style="margin:8px 0 0">Just for the greeting. It stays on this phone.</p></section>
 <h2>I want more of</h2><section class="card">
   <p>Pick what you need more of. Live shows how much each food gives you. It never changes the score.</p>
   <div class="chips" id="wants" role="group" aria-label="Nutrients I want more of"></div>
@@ -162,6 +179,11 @@ nav button{flex-direction:column;gap:1px;background:none;min-height:54px;padding
   <input id="avoid" type="text" maxlength="500" aria-label="Ingredients to avoid" placeholder="fragrance, sucralose, dyes">
   <p style="margin-top:10px"><button id="saveav">Save my rules</button> <span id="avmsg" role="status"></span></p>
 </section>
+<h2>More groceries</h2><section class="card"><p id="us"></p>
+  <details id="ud"><summary>USDA key</summary><p>It's free and lets barcodes check the USDA's list of US groceries.</p>
+    <p>1. Open the <a href="https://fdc.nal.usda.gov/api-guide" style="color:inherit">USDA page</a> and sign up for an API key with your email.<br>2. Copy the key they give you.<br>3. Paste it here and tap Connect.</p>
+    <form class="row" id="uf"><input id="uk" type="text" maxlength="80" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="USDA key" placeholder="Paste your key"><button class="main">Connect</button></form>
+    <p class="small" style="margin-top:8px">It stays on this phone and isn't in your backups. Never put it in your GitHub files. They shut off keys they find online.</p><button id="ux" type="button" hidden>Remove key</button></details></section>
 <h2>Backup</h2><section class="card"><p>Everything is saved on this phone only. Save a backup now and then, and before you switch phones or delete the app.</p>
   <div class="two"><button id="bks">Save backup</button><label class="btn">Restore backup<input id="bkr" type="file" accept=".json,application/json"></label></div></section>
 <h2>How it works</h2><section class="card" id="how">
@@ -182,7 +204,8 @@ nav button{flex-direction:column;gap:1px;background:none;min-height:54px;padding
   <h3>Swaps</h3>
   <p>Same type of product, with a real ingredients list, scored by the same rulebook. Organic ones come first when you eat organic, even if the score is the same or a point lower. They come from the same free database as the barcodes, and there's a web search link when it runs short. Check them against the package before you buy.</p>
   <h3>Product data</h3>
-  <p>Barcodes and swaps use <a href="https://world.openfoodfacts.org" style="color:inherit">Open Food Facts</a> and Open Beauty Facts, under the <a href="https://opendatacommons.org/licenses/odbl/1-0/" style="color:inherit">Open Database License</a>. Volunteers add the details, so some are missing, old or wrong. Always check the package.</p>
+  <p>Food details can come from the U.S. Department of Agriculture, Agricultural Research Service, FoodData Central (fdc.nal.usda.gov).</p>
+  <p>Barcodes and swaps also use <a href="https://world.openfoodfacts.org" style="color:inherit">Open Food Facts</a> and Open Beauty Facts, under the <a href="https://opendatacommons.org/licenses/odbl/1-0/" style="color:inherit">Open Database License</a>. Volunteers add the details, so some are missing, old or wrong. Always check the package.</p>
   <h3>Limits</h3>
   <p>It can misread a label or find an old recipe, and labels don't show contaminants like heavy metals. Foods known for them, such as dark chocolate and rice, get a heads-up that doesn't change the score. For allergies, pregnancy or a medical condition, go by the package and your doctor or pharmacist, not this score.</p>
 </section>
@@ -193,14 +216,15 @@ nav button{flex-direction:column;gap:1px;background:none;min-height:54px;padding
 <dialog id="crop" aria-label="Crop the label"><p><b>Ingredients?</b> Drag a box around just that part. <b>Front of the package?</b> Tap Front, so it can look up what it is.</p><div id="cropb"><img id="cropi" alt="Your photo" draggable="false"><i id="box" hidden></i></div>
   <button id="cropo" class="main">Use the box</button><div class="two"><button id="cropf">Front of package</button><button id="cropw">Whole photo</button></div></dialog>
 <p id="msg" role="status" hidden></p>
-<nav aria-label="Sections"><div id="tabs"><button data-v="scan" aria-current="page"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8V5q0-2 2-2h3M16 3h3q2 0 2 2v3M21 16v3q0 2-2 2h-3M8 21H5q-2 0-2-2v-3M8 8v8M12 8v8M16 8v8"/></svg>Scan</button><button data-v="shelf"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11h18M3 20h18M6 11V5h4v6M14 11V7h4v4M6 20v-5h5v5M15 20v-6h3v6"/></svg>Shelf</button><button data-v="feedback"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11h-9l-5 4v-4H4zM8 10h8"/></svg>Feedback</button><button data-v="rules"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4"/></svg>Rules</button></div></nav>
+<nav aria-label="Sections"><div id="tabs"><button data-v="scan" aria-current="page"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8V5q0-2 2-2h3M16 3h3q2 0 2 2v3M21 16v3q0 2-2 2h-3M8 21H5q-2 0-2-2v-3M8 8v8M12 8v8M16 8v8"/></svg>Scan</button><button data-v="shelf"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11h18M3 20h18M6 11V5h4v6M14 11V7h4v4M6 20v-5h5v5M15 20v-6h3v6"/></svg>Shelf</button><button data-v="groc"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h2l2.5 11h10L20 8H6M9 20h.01M16 20h.01"/></svg>List</button><button data-v="feedback"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11h-9l-5 4v-4H4zM8 10h8"/></svg>Feedback</button><button data-v="rules"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4"/></svg>Rules</button></div></nav>
 <script src="rules.js"></script>
+<script src="products.js"></script>
 <script src="read.js"></script>
 <script>
 {
 const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-const CATS=['Auto','Food','Body care','Cosmetics'],KINDS=['Score is off','Missed product','Missed ingredient','Something broke','Idea'],SORTS=['Newest','Best','Worst','Organic','More of'];
-let cat='Auto',sort='Newest',pics=[],scans=[],cur=null,busy=false,db=null,gone=null,avoid='',organic=true,loaded=false,view='scan',back='scan',type='All',fold='',folders=[],notes=[],wants=[],prefs=false,kind='Idea',about=null;
+const CATS=['Auto','Food','Body care','Cosmetics'],KINDS=['New product','Score is off','Missed product','Missed ingredient','Something broke','Idea'],SORTS=['Newest','Best','Worst','Organic','More of'];
+let cat='Auto',sort='Newest',pics=[],scans=[],cur=null,busy=false,db=null,gone=null,avoid='',organic=true,loaded=false,view='scan',back='scan',type='All',fold='',folders=[],notes=[],groc=[],me=null,wants=[],prefs=false,kind='Idea',about=null;
 const TIP={Auto:'No problem, it figures out the type for you. The ingredients list gives the most accurate score.',Food:'Get the ingredients, the nutrition label and any organic seal. Up to 3 photos.','Body care':'Deodorant, soap, shampoo, lotion, toothpaste, sunscreen. Get the front and the ingredients.',Cosmetics:'Makeup, lip color, nail polish, perfume. The ingredients are often on the box or under a peel-back sticker.'};
 const go=v=>{if(view!=='item')back=view;view=v;document.body.dataset.view=v;for(const e of document.querySelectorAll('.view'))e.hidden=e.id!=='v-'+v;for(const b of $('tabs').children)b.dataset.v===v||(v==='item'&&b.dataset.v===back)?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current');scrollTo(0,0)};
 $('tabs').onclick=e=>{const b=e.target.closest('button');if(b){if(!busy)say('');go(b.dataset.v)}};
@@ -259,8 +283,8 @@ const facts=f=>({sugar:amt(f?.sugar),sodium:amt(f?.sodium),satfat:amt(f?.satfat)
 const names=l=>(Array.isArray(l)?l:[]).map(i=>String(i??'').replace(/\s+/g,' ').trim().slice(0,120)).filter(Boolean).slice(0,90);
 const links=l=>(Array.isArray(l)?l:[]).filter(x=>/^https:\/\//.test(x?.url)).slice(0,4).map(x=>({title:String(x.title||x.url),url:x.url}));
 const make=(r,web)=>({id:'s'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),at:Date.now(),name:String(r.name||'Unnamed product').slice(0,160),
-  category:cat!=='Auto'&&RD.skin(cat)&&RD.skin(r.category)&&!web?cat:RD.sort(r.category,r.type,names(r.list)),cv:1,list:names(r.list),facts:facts(r.facts),seal:r.seal===true?true:null,certs:names(r.certs).slice(0,8),basis:web?'web':'label',type:r.type||'',img:okImg(r.img),barcode:okCode(r.barcode),sources:web?links(r.sources):[]});
-const why=e=>({offline:"You're offline. Snap or paste the label instead.",slow:'The free database is busy or you hit its limit. Wait a minute and try again, or snap the label.',down:"Couldn't reach the product database. Try again, or snap the label."}[e?.code]||"That didn't go through. Try again.");
+  category:cat!=='Auto'&&RD.skin(cat)&&RD.skin(r.category)&&!web?cat:RD.sort(r.category,r.type,names(r.list)),cv:1,own:!!r.own,list:names(r.list),facts:facts(r.facts),seal:r.seal===true?true:null,certs:names(r.certs).slice(0,8),basis:web?'web':'label',type:r.type||'',img:okImg(r.img),barcode:okCode(r.barcode),sources:web?links(r.sources):[]});
+const why=e=>({key:"The USDA key didn't work. Check it under Rules.",offline:"You're offline. Snap or paste the label instead.",slow:'The free database is busy or you hit its limit. Wait a minute and try again, or snap the label.',down:"Couldn't reach the product database. Try again, or snap the label."}[e?.code]||"That didn't go through. Try again.");
 
 async function run(job){
   if(busy)return;busy=true;ready();$('go').textContent='Checking';
@@ -332,11 +356,11 @@ function drawSwaps(){
   const o=$('sw'),x=cur;if(!o||!x)return;const st=sw[x.id],l=x.swaps,want=organic;
   const kinds=RD.TYPES.filter(t=>RD.skin(x.category)?RD.skin(t[1]):t[1]===x.category);
   o.innerHTML=`<h3>${want?'Organic and cleaner picks':'Cleaner picks'}</h3>`+(st==='busy'?'<p role="status">Finding picks.</p>':
-    (l?.length?l.map((i,n)=>`<div class="sw ${col(num(i.score))}"><strong>${num(i.score)}</strong><div>${pic(i.img,'tn')}<b style="display:block">${esc(i.name)}</b><p class="pk ${i.pick==='Organic'?'Good':'Watch'}">${esc(i.pick||'')}</p><p>${num(i.score)>x.score?'Scores higher.':num(i.score)===x.score?'Scores the same.':'Scores a point lower, but it is organic.'} Safety ${num(i.safety)}, clean ${num(i.clean)}.</p>${LC.more(i,wants).filter(m=>m.p>=10).map(m=>`<p class="High"><b>${m.name}: ${m.p}% of a day</b></p>`).join('')}${/^https:\/\//.test(i.url)?`<p><a href="${esc(i.url)}">See ingredients</a></p>`:''}<button type="button" data-n="${n}">Full breakdown</button></div></div>`).join('')+(want&&!l.some(i=>i.pick==='Organic')?'<p style="margin-top:8px">No certified organic one turned up in the free database.</p>':''):
+    (l?.length?l.map((i,n)=>`<div class="sw ${col(num(i.score))}"><strong>${num(i.score)}</strong><div>${pic(i.img,'tn')}<b style="display:block">${esc(i.name)}</b><p class="pk ${i.pick==='Organic'?'Good':'Watch'}">${esc(i.pick||'')}</p><p>${num(i.score)>x.score?'Scores higher.':num(i.score)===x.score?'Scores the same.':'Scores a point lower, but it is organic.'} Safety ${num(i.safety)}, clean ${num(i.clean)}.</p>${LC.more(i,wants).filter(m=>m.p>=10).map(m=>`<p class="High"><b>${m.name}: ${m.p}% of a day</b></p>`).join('')}${/^https:\/\//.test(i.url)?`<p><a href="${esc(i.url)}">See ingredients</a></p>`:''}<button type="button" data-n="${n}">Full breakdown</button> <button type="button" data-g="${n}" style="background:var(--tint);color:var(--ink)">${groc.some(g=>g.name===i.name&&!g.done)?'On your list':'Add to list'}</button></div></div>`).join('')+(want&&!l.some(i=>i.pick==='Organic')?'<p style="margin-top:8px">No certified organic one turned up in the free database.</p>':''):
       st?`<p>${esc(st)}</p>`:l?`<p>Nothing in the free database beat it${want?' or came up as certified organic':''}. ${want?'Look for a USDA Organic or COSMOS seal.':''}</p>`:x.type||x.cats?.length?'':'<p>Pick what kind of product it is and it will find some.</p>')
     +`<label style="display:block;margin-top:10px">Kind of product<select id="kind"><option value="">Pick one</option>${kinds.map(t=>`<option${t[0]===x.type?' selected':''}>${t[0]}</option>`).join('')}</select></label>${x.type||x.cats?.length?'<button type="button" id="swgo">Look again</button>':''}${goog(x)}`);
   if($('kind'))$('kind').onchange=async()=>{const y={...cur,type:$('kind').value};delete y.swaps;cur=y;put(y);await save(y);if(y.type)swaps(y);else drawSwaps()};
-  o.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='swgo')swaps(cur);else if(!busy&&cur.swaps[b.dataset.n].list){const i=cur.swaps[b.dataset.n],h=scans.find(s=>s.name===i.name&&s.list);if(h){cur=h;show(true)}else run(()=>finish({...make(i,true),img:i.img,barcode:i.barcode,cats:i.cats,db:i.db}))}};
+  o.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.g){const i=cur.swaps[b.dataset.g];if(!groc.some(g=>g.name===i.name&&!g.done))addG(i.name,{...i,id:''}).then(k=>{if(k)b.textContent='On your list'});return}if(b.id==='swgo')swaps(cur);else if(!busy&&cur.swaps[b.dataset.n].list){const i=cur.swaps[b.dataset.n],h=scans.find(s=>s.name===i.name&&s.list);if(h){cur=h;show(true)}else run(()=>finish({...make(i,true),img:i.img,barcode:i.barcode,cats:i.cats,db:i.db}))}};
 }
 function pickList(l,fr){
   $('hits').innerHTML='<b>Tap the right one</b>'+l.slice(0,10).map((p,i)=>`<button type="button" data-i="${i}">${pic(p.img,'tn')}<b>${esc(p.name)}</b><span class="small">${p.list.length?p.list.length+' ingredients listed':'No ingredients listed'}</span></button>`).join('');
@@ -384,7 +408,7 @@ $('wants').onclick=async e=>{const k=e.target.dataset.k;if(!k)return;if(!db||!pr
   try{await db.doc('prefs/main').set({avoid,organic,wants});$('wmsg').textContent='Saved.'}catch{wants=old;drawWants();drawList();$('wmsg').textContent="Couldn't save. Try again."}};
 function show(top){
   const o=$('out'),x=cur;if(!x){if(view==='item')go(back);return}
-  o.innerHTML=`${pic(x.img,'big')}<h2>${esc(x.name)}</h2><p class="small">${esc(x.category)}. ${x.basis==='web'?(x.barcode?'Matched from the barcode. ':'')+'Details found online, so check them against your package.':'Read from the label.'}</p>
+  o.innerHTML=`${pic(x.img,'big')}<h2>${esc(x.name)}</h2><p class="small">${esc(x.category)}. ${x.own?"From Live's own list. Check it against your package.":x.basis==='web'?(x.barcode?'Matched from the barcode. ':'')+'Details found online, so check them against your package.':'Read from the label.'}</p>
   ${x.orgText?`<p class="org ${esc(x.level)}">${esc(x.orgText)}</p>`:''}
   <div id="is"></div>
   ${x.todo?.length?`<div class="lab"><b>${x.blank?'Not enough to score.':'Partial score.'}</b> The rulebook doesn't have, or the phone misread: ${esc(x.todo.join(', '))}. Fix any misreads under "What it read".<br><button id="more" style="margin-top:8px">Send to my feedback</button></div>`:''}
@@ -407,9 +431,11 @@ function show(top){
     <label>Seals and certifications<input id="ek" type="text" maxlength="200" placeholder="USDA Organic, COSMOS" value="${esc((x.certs||[]).join(', '))}"></label>
     ${x.category==='Food'?`<div class="three">${[['sugar','Added sugar, g'],['sodium','Sodium, mg'],['satfat','Sat. fat, g']].map(([k,t])=>`<label>${t}<input id="f${k}" type="number" min="0" step="any" inputmode="decimal" value="${x.facts?.[k]??''}"></label>`).join('')}${wants.map(k=>`<label>${LC.NUT[k][0]}, ${LC.NUT[k][1]}<input id="f${k}" type="number" min="0" step="any" inputmode="decimal" value="${x.facts?.[k]??''}"></label>`).join('')}</div><p class="small">Amounts are per serving.</p>`:''}
     <button class="main">Update score</button></form></details>`:'<p class="small" style="margin-top:14px">Scored before the rulebook. Rate it again to get the new score.</p>'}
-  <div class="acts"><button id="off">Report a problem with this</button><div class="two"><button id="close">Back</button><button id="del">Remove</button></div></div>`;
+  <div class="acts"><button id="addg" class="main">${groc.some(g=>g.scan===x.id&&!g.done)?'On your grocery list':'Add to grocery list'}</button>${x.barcode&&x.basis==='label'&&!x.blank?`<button id="addp" class="main">Add this to Live\'s list</button>`:''}<button id="off">Report a problem with this</button><div class="two"><button id="close">Back</button><button id="del">Remove</button></div></div>`;
   drawSwaps();drawIs();
   $('close').onclick=()=>{cur=null;show()};
+  $('addg').onclick=async()=>{if(groc.some(g=>g.scan===x.id&&!g.done)){go('groc');return}if(await addG(x.name,x))$('addg').textContent='On your grocery list'};
+  if($('addp'))$('addp').onclick=async()=>{const n={id:'n'+Date.now().toString(36),kind:'New product',text:`Add this product. Barcode ${x.barcode}.`,product:{id:x.id,name:x.name,category:x.category,score:x.score},status:'New',at:Date.now()};try{await db.doc('feedback/'+n.id).set(n);$('addp').disabled=true;$('addp').textContent='Added to feedback. Send it to Claude.'}catch{say("Couldn't save that. Try again.")}};
   $('off').onclick=()=>{about={id:x.id,name:x.name,category:x.category,score:x.score};kind='Score is off';dKinds();drawAbout();go('feedback')};
   $('fsel').onchange=()=>{const v=$('fsel').value;$('fnew').hidden=v!=='+';if(v==='+')$('fnewn').focus();else file(x.id,v)};
   $('fnew').onsubmit=async e=>{e.preventDefault();const f=await addFolder($('fnewn').value);if(f)await file(x.id,f)};
@@ -439,14 +465,62 @@ $('fb').onsubmit=async e=>{e.preventDefault();const t=$('fbt').value.trim();if(!
 function drawNotes(){$('fbe').textContent=notes.length?'':'Nothing logged yet.';
   $('fbl').innerHTML=notes.map(n=>`<div class="card" style="border-width:2px"><b>${esc(n.kind)}</b> <span class="tag ${n.status==='Fixed'?'Good':'Watch'}">${esc(n.status)}</span>${n.product?`<p class="small">${esc(n.product.name)}, scored ${num(n.product.score)}</p>`:''}<p>${esc(n.text)}</p>${n.reply?`<p><b>Claude:</b> ${esc(n.reply)}</p>`:''}<p style="margin-top:8px"><button type="button" data-n="${esc(n.id)}">Delete</button></p></div>`).join('')}
 $('fbl').onclick=async e=>{const id=e.target.dataset.n;if(id)try{await db.doc('feedback/'+id).delete()}catch{say("Couldn't delete that. Try again.")}};
+// ---------- grocery list ----------
+// Store sections, in walking order. First match wins.
+const AISLES=[['Frozen',/frozen|ice cream|popsicle/],['Body care and beauty',/soap|shampoo|conditioner|lotion|deodorant|toothpaste|mouthwash|sunscreen|body wash|lip |makeup|mascara|lipstick|razor/],
+  ['Drinks',/juice|water|soda|coffee|\btea\b|kombucha|lemonade|gatorade|energy drink/],['Snacks',/chips|cracker|cookie|popcorn|pretzel|candy|chocolate|granola bar|protein bar|dried|jerky|\bnuts?\b|almonds|cashews|pumpkin seeds/],
+  ['Pantry',/peanut butter|nut butter|almond butter|sauce|canned|broth|soup|rice|pasta|noodle|beans|lentil|oats|oatmeal|cereal|granola|flour|sugar|honey|syrup|\boil\b|vinegar|spice|salt|\bseasoning|chickpeas|quinoa|chia|salsa|ketchup|mustard|mayo|dressing|jam|jelly|nutritional yeast|sardines|grains/],
+  ['Dairy and eggs',/milk|cheese|yogurt|butter|egg|cream|kefir|tofu/],['Meat and fish',/chicken|beef|turkey|pork|steak|bacon|sausage|fish|salmon|tuna|trout|shrimp|crab|clams|oysters|lamb|hot dog|ham\b/],['Bread',/bread|bagel|bun|tortilla|muffin|\broll|pita|wrap/],
+  ['Fruit and veggies',/apple|banana|berr|orange|grape|lemon|lime|avocado|tomato|potato|onion|garlic|lettuce|spinach|kale|broccoli|carrot|pepper|cucumber|celery|mushroom|corn|squash|cabbage|asparagus|pear|peach|mango|pineapple|melon|kiwi|cherr|plum|ginger|cilantro|parsley|basil|herb|salad|greens|zucchini|plantain|okra|yam|cassava|fruit|veg|dates|apricot/]];
+const ORDER=['Fruit and veggies','Bread','Meat and fish','Dairy and eggs','Pantry','Snacks','Drinks','Frozen','Body care and beauty','Other'];
+const aisle=(n,x)=>x&&RD.skin(x.category)?'Body care and beauty':AISLES.find(([,r])=>r.test(n.toLowerCase()))?.[0]||'Other';
+const gid=()=>'g'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+async function putG(g){try{await db.doc('groc/'+g.id).set(g);return true}catch{say("Couldn't save your list. Try again.")}}
+async function addG(n,x){n=n.replace(/\s+/g,' ').trim().slice(0,160);if(!n)return;const h=groc.find(g=>g.name.toLowerCase()===n.toLowerCase());
+  return putG(h?{...h,done:false}:{id:gid(),name:n,done:false,aisle:aisle(n,x),scan:x?.id||'',score:x&&!x.blank?num(x.score):null,at:Date.now()})}
+$('ga').onsubmit=async e=>{e.preventDefault();const l=$('gn').value.split(/[,\n;]/).map(t=>t.trim()).filter(Boolean);if(!l.length)return;for(const n of l)if(!await addG(n[0].toUpperCase()+n.slice(1)))return;$('gn').value='';$('gn').focus()};
+const gscan=g=>g.scan?scans.find(s=>s.id===g.scan):null;
+let cleared=[];
+function drawG(){
+  const left=groc.filter(g=>!g.done).length,has=n=>groc.some(g=>!g.done&&g.name.toLowerCase()===n.toLowerCase());
+  $('gs').textContent=!groc.length?'Type a few things with commas between them. Or open anything you scanned and tap Add to grocery list.':left?`${left} left to get.${organic?' Look for the organic seal.':''}`:'All done. Nice work.';
+  $('gl').innerHTML=ORDER.filter(a=>groc.some(g=>g.aisle===a)).map(a=>`<section><h3>${a}</h3>${groc.filter(g=>g.aisle===a).sort((x,y)=>x.done-y.done||x.at-y.at).map(g=>{const s=gscan(g),n=s&&!s.blank?s.score:g.score,sw=s&&!g.done&&s.score<7?s.swaps?.[0]:null;
+    return`<div class="gi${g.done?' done':''}" data-id="${esc(g.id)}"><input type="checkbox" id="c${esc(g.id)}" aria-label="Got ${esc(g.name)}"${g.done?' checked':''}><input type="text" id="t${esc(g.id)}" maxlength="160" aria-label="Item name" value="${esc(g.name)}">${n==null?'<span></span>':`<button type="button" class="sc ${col(num(n))}" aria-label="Score ${num(n)} out of 10"${s?'':' disabled'}>${num(n)}</button>`}<button type="button" class="x" aria-label="Remove ${esc(g.name)}">&times;</button>${sw?`<button type="button" class="sg">Swap for ${esc(sw.name)} (${num(sw.score)})</button>`:''}</div>`}).join('')}</section>`).join('');
+  $('gb').hidden=!groc.length;$('gclear').disabled=!groc.some(g=>g.done);$('gundo').hidden=!cleared.length;
+  const again=scans.filter(s=>!s.blank&&s.score>=7&&!has(s.name)).sort((a,b)=>b.score-a.score).slice(0,6),chip=l=>`<div class="chips">${l.map(([n,id])=>`<button type="button" data-n="${esc(n)}" data-s="${esc(id||'')}">${esc(n)}</button>`).join('')}</div>`;
+  $('gideas').innerHTML=(again.length?`<h3>Good ones from your shelf</h3>${chip(again.map(s=>[s.name,s.id]))}`:'')+wants.map(k=>{const l=LC.NUT[k][4].split(', ').filter(n=>!has(n)).slice(0,6);return l.length?`<h3>For more ${LC.NUT[k][0].replace(/^[A-Z](?=[a-z])/,m=>k.startsWith('vit')||k==='b12'?m:m.toLowerCase())}</h3>${chip(l.map(n=>[n[0].toUpperCase()+n.slice(1)]))}`:''}).join('');
+}
+$('gl').onchange=async e=>{const g=groc.find(g=>g.id===e.target.closest('.gi')?.dataset.id);if(!g)return;if(e.target.type==='checkbox')await putG({...g,done:e.target.checked});else{const n=e.target.value.trim();if(n&&n!==g.name)await putG({...g,name:n,aisle:aisle(n),scan:'',score:null});else e.target.value=g.name}};
+$('gl').onkeydown=e=>{if(e.key==='Enter'&&e.target.type==='text')e.target.blur()};
+$('gl').onclick=async e=>{const b=e.target.closest('button'),g=b&&groc.find(g=>g.id===b.closest('.gi').dataset.id);if(!g)return;
+  if(b.classList.contains('x')){cleared=[g];try{await db.doc('groc/'+g.id).delete()}catch{cleared=[];say("Couldn't remove that. Try again.")}}
+  else if(b.classList.contains('sc')){if(busy)return;cur=gscan(g);if(cur)show(true)}
+  else{const i=gscan(g)?.swaps?.[0];if(i)await putG({...g,name:i.name,scan:'',score:num(i.score)})}};
+$('gideas').onclick=e=>{const b=e.target.closest('button');if(b)addG(b.dataset.n,scans.find(s=>s.id===b.dataset.s))};
+$('gclear').onclick=async()=>{const l=groc.filter(g=>g.done);cleared=l;try{for(const g of l)await db.doc('groc/'+g.id).delete()}catch{say("Couldn't clear them all. Try again.")}drawG()};
+$('gub').onclick=async()=>{const l=cleared;cleared=[];for(const g of l)await putG(g);drawG()};
+$('gshare').onclick=async()=>{const t='Grocery list\n'+ORDER.map(a=>[a,groc.filter(g=>g.aisle===a&&!g.done)]).filter(([,l])=>l.length).map(([a,l])=>`\n${a}\n${l.map(g=>'- '+g.name).join('\n')}`).join('\n');
+  if(navigator.share)try{await navigator.share({text:t});return}catch(e){if(e.name==='AbortError')return}
+  try{await navigator.clipboard.writeText(t);say('List copied. Paste it in a text.')}catch{say("Couldn't share from here.")}setTimeout(()=>{if(!busy)say('')},3000)};
+// ---------- USDA key ----------
+function drawU(){const k=RD.ukey();$('us').innerHTML=k?'<b class="Good">Connected.</b> Food barcodes check the USDA list too.':'Lots of US groceries are missing from the free database. Connect the USDA list to find more.';$('ux').hidden=!k;if(k)$('ud').open=false}
+$('uf').onsubmit=async e=>{e.preventDefault();const k=$('uk').value.trim(),b=e.target.querySelector('button');if(!k)return;b.disabled=true;b.textContent='Checking';
+  try{await RD.usdaKey(k);$('uk').value='';drawU();say('Connected to the USDA list.')}catch(e){say(e?.code==='key'?"That key didn't work. Copy it again from their email.":e?.code==='slow'?'Too many tries. Wait an hour and try again.':"Couldn't reach the USDA. Check your signal and try again.")}
+  b.disabled=false;b.textContent='Connect';setTimeout(()=>{if(!busy)say('')},4000)};
+$('ux').onclick=async()=>{await db.doc('prefs/usda').delete();drawU()};
+// ---------- name for the greeting ----------
+const setMe=async n=>{me={name:n.replace(/\s+/g,' ').trim().slice(0,24)};drawMe();try{await db.doc('prefs/me').set(me);return true}catch{say("Couldn't save that. Try again.")}};
+function drawMe(){$('who').hidden=!!me;$('men').value=me?.name||'';hello()}
+$('who').onsubmit=e=>{e.preventDefault();if($('whon').value.trim())setMe($('whon').value)};$('whox').onclick=()=>setMe('');
+$('me').onsubmit=async e=>{e.preventDefault();if(await setMe($('men').value)){say('Saved.');setTimeout(()=>{if(!busy)say('')},2000)}};
 // Greeting and recent products on the front screen
-const hello=()=>{const h=new Date().getHours();$('hello').textContent=(h<5?'Up late?':h<12?'Good morning.':h<17?'Good afternoon.':'Good evening.')+' What are we checking?'};hello();document.addEventListener('visibilitychange',()=>document.hidden||hello());
+const hello=()=>{const h=new Date().getHours();$('hello').textContent=(h<5?'Up late?':h<12?'Good morning.':h<17?'Good afternoon.':'Good evening.');const n=me?.name;if(n)$('hello').textContent=$('hello').textContent.replace(/[.?]$/,m=>', '+n+m);$('hello').textContent+=' What are we checking?'};hello();document.addEventListener('visibilitychange',()=>document.hidden||hello());
 function drawHome(){const l=[...scans].sort((a,b)=>b.at-a.at),g=l.filter(s=>!s.blank&&s.score>=7).length;$('home').hidden=!l.length;
   $('stat').textContent=l.length===1?'First one done. Keep going.':`${l.length} products checked, ${g} in the green.`;
   $('recent').innerHTML=l.slice(0,8).map(s=>`<button type="button" data-id="${esc(s.id)}" class="${s.blank?'mid':col(num(s.score))}"><strong>${s.blank?'?':num(s.score)}</strong><span>${esc(s.name)}</span></button>`).join('')}
 $('recent').onclick=e=>{const b=e.target.closest('button');if(b&&!busy){cur=scans.find(s=>s.id===b.dataset.id);show(true)}};
 function drawList(){
-  drawHome();
+  drawHome();drawG();
   drawFolds();
   const f=$('find').value.trim().toLowerCase(),tot=s=>LC.more(s,wants).reduce((t,m)=>t+Math.min(m.p,100),0);
   const a=scans.filter(s=>(s.name+' '+s.category+' '+(s.ingredients||[]).map(i=>i.name).join(' ')).toLowerCase().includes(f)&&(sort!=='Organic'||s.level==='certified'||s.level==='some')&&(sort!=='More of'||LC.more(s,wants).some(m=>m.p>=10))&&(type==='All'||s.category===type)&&(!fold||s.folder===fold)).sort((a,b)=>sort==='More of'?tot(b)-tot(a):sort==='Best'?b.score-a.score:sort==='Worst'?a.score-b.score:b.at-a.at);
@@ -466,18 +540,20 @@ async function boot(){
   db=RD.db;
   if(!db){clearTimeout(t);loaded=true;drawList();$('empty').textContent="Your shelf isn't available in this view.";return}
   db.collection('scans').onSnapshot(s=>{clearTimeout(t);loaded=true;scans=s.docs.map(d=>({...d.data(),id:d.id}));drawList()},()=>{clearTimeout(t);loaded=true;drawList();$('empty').textContent="Your shelf couldn't load. Reopen the app to try again."});
+  db.collection('groc').onSnapshot(s=>{groc=s.docs.map(d=>({...d.data(),id:d.id}));drawG()},()=>{});
   db.collection('folders').onSnapshot(s=>{folders=s.docs.map(d=>({...d.data(),id:d.id}));drawList()},()=>{});
   db.collection('feedback').onSnapshot(s=>{notes=s.docs.map(d=>({...d.data(),id:d.id})).sort((a,b)=>b.at-a.at);drawNotes()},()=>{$('fbe').textContent="Your feedback list couldn't load. Reopen the app to try again."});
   try{(await db.collection('rules').get()).docs.forEach(d=>{const v=d.data();if(v.key)learned.set(v.key,v)})}catch{}
   await prefsIn();rescore();
 }
 async function prefsIn(){
+  try{const m=await db.doc('prefs/me').get();me=m.exists?m.data():null}catch{}drawMe();drawU();
   try{const p=await db.doc('prefs/main').get();prefs=true;if(p.exists){wants=(p.data().wants||[]).filter(k=>LC.NUT[k]);drawWants();drawList();if(cur&&view==='item'&&!busy)show();avoid=p.data().avoid||'';organic=p.data().organic!==false;$('orgonly').checked=organic;$('avoid').value=avoid}}catch{}
 }
 const start=d=>{if(d?.q)$('q').value=d.q;if(d?.av)$('avoid').value=d.av;if(CATS.includes(d?.cat)){cat=d.cat;dCats();tip()}if(d?.fb)$('fbt').value=d.fb;if(d?.cur){cur=d.cur;show()}if(d?.view&&(d.view!=='item'||cur))go(d.view);drawNotes();drawWants();ready();drawList();boot()};
 start();
 // Copy feedback for Claude
-$('copyfb').onclick=async()=>{const t='Live.T1 feedback\n\n'+(notes.map(n=>{const p=n.product&&scans.find(s=>s.id===n.product.id);return`- [${n.kind}] ${n.text.replace(/\n/g,', ')}${n.product?`\n  Product: ${n.product.name} (${n.product.category}), scored ${n.product.score}`:''}${p?`\n  Safety ${p.safety}, clean ${p.clean}. Read: ${p.list.join(', ')}`:''}`}).join('\n')||'Nothing logged yet.');
+$('copyfb').onclick=async()=>{const t='Live.T1 feedback\n\n'+(notes.map(n=>{const p=n.product&&scans.find(s=>s.id===n.product.id);return`- [${n.kind}] ${n.text.replace(/\n/g,', ')}${n.product?`\n  Product: ${n.product.name} (${n.product.category}), scored ${n.product.score}`:''}${p?`\n  ${p.barcode?'Barcode '+p.barcode+'. ':''}Safety ${p.safety}, clean ${p.clean}. Read: ${p.list.join(', ')}`:''}`}).join('\n')||'Nothing logged yet.');
   try{await navigator.clipboard.writeText(t);say('Copied. Paste it in your Claude chat.');setTimeout(()=>say(''),3000)}catch{$('copyt').hidden=false;$('copyt').value=t;$('copyt').select()}};
 // Backup
 $('bks').onclick=async()=>{const f=new File([RD.backup()],`live-t1-backup-${new Date().toLocaleDateString('en-CA')}.json`,{type:'application/json'});
