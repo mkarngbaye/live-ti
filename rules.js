@@ -1,4 +1,5 @@
 // Ingredient rulebook and scoring. Same ingredients in, same score out.
+// Live covers food, body care and cosmetics. The K, S and W lines (cleaning, supplements, clothing) are parked for later.
 // Each line: tag|where|rating|safety points off|clean points off|evidence|names (;)|why
 // where: * all, F food, C cosmetics, K cleaning, S supplements (falls back to F), W clothing (points are for a garment made only of it). evidence: S strong, L limited, H mostly hype.
 {
@@ -148,7 +149,7 @@ finish|W|Watch|2|2.5|S|wrinkle free;wrinkle resistant;non iron;easy care;no iron
 finish|W|Watch|0.8|2|L|antimicrobial;antibacterial;odor resistant;anti odor;silver;silver ions;polygiene|Germ-killing treatment that isn't needed in most clothes.
 finish|W|Watch|2.2|2.2|L|flame retardant;flame resistant;fire resistant|Some flame retardants are linked to hormone effects.
 `;
-const EV={S:'Strong',L:'Limited',H:'Mostly hype'},L={Food:'F',Supplements:'S',Cosmetics:'C',Cleaning:'K',Clothing:'W',Other:'O'},map=new Map();
+const EV={S:'Strong',L:'Limited',H:'Mostly hype'},L={Food:'F',Supplements:'S',Cosmetics:'C','Body care':'C',Cleaning:'K',Clothing:'W',Other:'O'},map=new Map();
 const norm=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\bno\.?\s*(?=\d)/g,'').replace(/\bcolou?r index\b/g,'ci').replace(/\bf\.?d\.?\s*&\s*c\.?\s*|\bd\s*&\s*c\s*/g,'').replace(/[^a-z0-9&]+/g,' ').trim();
 let size=0;
 for(const l of BOOK.trim().split('\n')){const[tag,where,rating,s,c,ev,names,why]=l.split('|'),r={tag,rating,s:+s,c:+c,evidence:EV[ev]||'',why};

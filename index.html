@@ -65,7 +65,7 @@ dialog{border:3px solid var(--ink);background:var(--card);color:var(--ink);paddi
   <div id="pics" hidden></div>
   <p class="small" id="tip"></p>
   <details><summary>Paste or type the ingredients</summary><p class="small">Most accurate way. In your phone's Photos app, open the picture, press and hold the text, copy it, then paste it here.</p>
-    <textarea id="paste" rows="5" maxlength="8000" aria-label="Ingredients or materials" placeholder="Ingredients: water, glycerin, shea butter"></textarea></details>
+    <textarea id="paste" rows="5" maxlength="8000" aria-label="Ingredients" placeholder="Ingredients: water, glycerin, shea butter"></textarea></details>
   <label for="q"><b>Product name or barcode number</b></label>
   <input id="q" type="text" autocomplete="off" maxlength="200" placeholder="Brand and exact product">
   <button id="go" class="main" disabled>Rate it</button>
@@ -128,13 +128,13 @@ details+details{margin-top:8px}details p,#v-rules .card p{margin-bottom:10px}#ho
 </div>
 <div class="view" id="v-rules" hidden>
 <h2>I want more of</h2><section class="card">
-  <p>Pick what you need more of. Live shows how much each food or supplement gives you. It never changes the score.</p>
+  <p>Pick what you need more of. Live shows how much each food gives you. It never changes the score.</p>
   <div class="chips" id="wants" role="group" aria-label="Nutrients I want more of"></div>
   <p id="wmsg" class="small" role="status" style="margin-top:10px"></p><div id="wfoods"></div>
 </section>
 <h2>My rules</h2><section class="card">
   <label style="display:flex;gap:10px;align-items:center;min-height:44px;font-weight:700"><input id="orgonly" type="checkbox" checked style="width:24px;height:24px;flex:none;accent-color:var(--good)">I eat strictly organic</label>
-  <p>Food that isn't organic gets flagged and loses a little on clean. Swaps for food and cosmetics must be certified organic. Clothing swaps lean organic and natural.</p>
+  <p>Food that isn't organic gets flagged and loses a little on clean. Picks look for certified organic first, in every category.</p>
   <p><b>Ingredients I avoid</b></p>
   <p>Anything here gets called out every time, even if it's generally safe. Separate with commas.</p>
   <input id="avoid" type="text" maxlength="500" aria-label="Ingredients to avoid" placeholder="fragrance, sucralose, dyes">
@@ -149,12 +149,10 @@ details+details{margin-top:8px}details p,#v-rules .card p{margin-bottom:10px}#ho
   <p><b>Green, 7–10:</b> solid to very clean. <b>Orange, 4–6:</b> mid. <b>Red, 0–3:</b> rough, or skip it.</p>
   <h3>What counts, by category</h3>
   <p><b>Food:</b> additives, dyes, processing, and added sugar, sodium and saturated fat per serving.</p>
-  <p><b>Supplements:</b> fillers, risky herbs, hidden blends, sugar, and whether a lab like USP or NSF tested it. It doesn't check if the dose is right for you.</p>
-  <p><b>Cosmetics:</b> irritants, allergens, undisclosed fragrance, hormone concerns and dyes.</p>
-  <p><b>Cleaning:</b> fumes, burns, skin reactions and what's left behind, plus what never to mix.</p>
-  <p><b>Clothing:</b> the materials by percentage, and finishes like wrinkle-free or water repellent. Tags don't list dyes or leftover chemicals, so look for GOTS or OEKO-TEX.</p>
+  <p><b>Body care:</b> what goes on your skin, hair and teeth: irritants, allergens, undisclosed fragrance, hormone concerns and dyes.</p>
+  <p><b>Cosmetics:</b> makeup, lip color and perfume. Same rules as body care, plus color and talc.</p>
   <h3>Same in, same out</h3>
-  <p>Scores come from a built-in rulebook of over 1,300 names. Your phone reads the label, with no AI. Anything the rulebook doesn't have shows as not scored. Send it from there to your feedback list and Claude can add it.</p>
+  <p>Scores come from a built-in rulebook of over 1,000 names. Your phone reads the label, with no AI. Anything the rulebook doesn't have shows as not scored. Send it from there to your feedback list and Claude can add it.</p>
   <h3>Organic</h3>
   <p>It's its own check. It's about how something was grown, not proof that it's healthier. Only food loses points for not being organic.</p>
   <h3>Want more of</h3>
@@ -162,7 +160,7 @@ details+details{margin-top:8px}details p,#v-rules .card p{margin-bottom:10px}#ho
   <h3>Swaps</h3>
   <p>Same type of product, with a real ingredients list, scored by the same rulebook. Organic ones come first when you eat organic, even if the score is the same or a point lower. They come from the same free database as the barcodes, and there's a web search link when it runs short. Check them against the package before you buy.</p>
   <h3>Product data</h3>
-  <p>Barcodes and swaps use <a href="https://world.openfoodfacts.org" style="color:inherit">Open Food Facts</a> and its beauty and products databases, under the <a href="https://opendatacommons.org/licenses/odbl/1-0/" style="color:inherit">Open Database License</a>. Volunteers add the details, so some are missing, old or wrong. Always check the package.</p>
+  <p>Barcodes and swaps use <a href="https://world.openfoodfacts.org" style="color:inherit">Open Food Facts</a> and Open Beauty Facts, under the <a href="https://opendatacommons.org/licenses/odbl/1-0/" style="color:inherit">Open Database License</a>. Volunteers add the details, so some are missing, old or wrong. Always check the package.</p>
   <h3>Limits</h3>
   <p>It can misread a label or find an old recipe, and labels don't show contaminants like heavy metals. Foods known for them, such as dark chocolate and rice, get a heads-up that doesn't change the score. For allergies, pregnancy or a medical condition, go by the package and your doctor or pharmacist, not this score.</p>
 </section>
@@ -179,9 +177,9 @@ details+details{margin-top:8px}details p,#v-rules .card p{margin-bottom:10px}#ho
 <script>
 {
 const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-const CATS=['Auto','Food','Supplements','Cosmetics','Cleaning','Clothing','Other'],KINDS=['Score is off','Missed product','Missed ingredient','Something broke','Idea'],SORTS=['Newest','Best','Worst','Organic','More of'];
+const CATS=['Auto','Food','Body care','Cosmetics'],KINDS=['Score is off','Missed product','Missed ingredient','Something broke','Idea'],SORTS=['Newest','Best','Worst','Organic','More of'];
 let cat='Auto',sort='Newest',pics=[],scans=[],cur=null,busy=false,db=null,gone=null,avoid='',organic=true,loaded=false,view='scan',back='scan',type='All',fold='',folders=[],notes=[],wants=[],prefs=false,kind='Idea',about=null;
-const TIP={Auto:'The ingredients list gives the most accurate score. For barcodes, fill the frame and hold steady.',Food:'Get the ingredients, the nutrition label and any organic seal. Up to 3 photos.',Supplements:'Get the supplement facts, the other ingredients, and any USP or NSF seal. Up to 3 photos.',Cosmetics:'Get the full ingredients list, often on the box or under a peel-back label.',Cleaning:"Get the ingredients list. If it isn't on the bottle, type the name and it'll look online.",Clothing:'Get the inside tag with the materials, plus the hang tag if it has one (organic, OEKO-TEX, water repellent).',Other:'Get the ingredients or materials list, sharp and close.'};
+const TIP={Auto:'Not sure? Auto figures it out. The ingredients list gives the most accurate score.',Food:'Get the ingredients, the nutrition label and any organic seal. Up to 3 photos.','Body care':'Deodorant, soap, shampoo, lotion, toothpaste, sunscreen. Get the front and the ingredients.',Cosmetics:'Makeup, lip color, nail polish, perfume. The ingredients are often on the box or under a peel-back sticker.'};
 const go=v=>{if(view!=='item')back=view;view=v;for(const e of document.querySelectorAll('.view'))e.hidden=e.id!=='v-'+v;for(const b of $('tabs').children)b.dataset.v===v||(v==='item'&&b.dataset.v===back)?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current');scrollTo(0,0)};
 $('tabs').onclick=e=>{const b=e.target.closest('button');if(b){if(!busy)say('');go(b.dataset.v)}};
 const num=v=>Math.max(0,Math.min(10,Math.round(Number(v)||0)));
@@ -234,7 +232,7 @@ const facts=f=>({sugar:amt(f?.sugar),sodium:amt(f?.sodium),satfat:amt(f?.satfat)
 const names=l=>(Array.isArray(l)?l:[]).map(i=>String(i??'').replace(/\s+/g,' ').trim().slice(0,120)).filter(Boolean).slice(0,90);
 const links=l=>(Array.isArray(l)?l:[]).filter(x=>/^https:\/\//.test(x?.url)).slice(0,4).map(x=>({title:String(x.title||x.url),url:x.url}));
 const make=(r,web)=>({id:'s'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),at:Date.now(),name:String(r.name||'Unnamed product').slice(0,160),
-  category:CATS.includes(r.category)&&r.category!=='Auto'?r.category:'Other',list:names(r.list),facts:facts(r.facts),seal:r.seal===true?true:null,certs:names(r.certs).slice(0,8),basis:web?'web':'label',type:r.type||'',img:okImg(r.img),barcode:okCode(r.barcode),sources:web?links(r.sources):[]});
+  category:cat!=='Auto'&&RD.skin(cat)&&RD.skin(r.category)&&!web?cat:RD.sort(r.category,r.type,names(r.list)),cv:1,list:names(r.list),facts:facts(r.facts),seal:r.seal===true?true:null,certs:names(r.certs).slice(0,8),basis:web?'web':'label',type:r.type||'',img:okImg(r.img),barcode:okCode(r.barcode),sources:web?links(r.sources):[]});
 const why=e=>({offline:"You're offline. Snap or paste the label instead.",slow:'The free database is busy or you hit its limit. Wait a minute and try again, or snap the label.',down:"Couldn't reach the product database. Try again, or snap the label."}[e?.code]||"That didn't go through. Try again.");
 
 async function run(job){
@@ -264,9 +262,11 @@ async function byCode(code){
   if(have){say('');$('q').value='';cur=have;show(true);return}
   say(`Got barcode ${code}. Looking it up.`);
   const r=await RD.barcode(code);
+  if(r&&RD.OUT(r.category)){say('');go('scan');note(OUTMSG);return}
   if(!r||!r.list.length){pend={barcode:code,name:r?.name||'',cats:r?.cats||[],db:r?.db||'',facts:r?.facts,category:r?.category};if(r?.name)$('q').value=r.name.slice(0,200);say('');go('scan');note(!r?`Barcode ${code} isn't in the free database. Snap the ingredients and it'll be saved with this barcode.`:r.foreign?`That's ${r.name}, but its ingredients aren't in English. Snap the label.`:`That's ${r.name||'a listed product'}, but nobody added its ingredients. Snap the label.`);return}
   $('q').value='';pend=null;await finish({...make(r,true),barcode:code,cats:r.cats,db:r.db});
 }
+const OUTMSG="That looks like something Live doesn't rate. It covers food, body care and cosmetics. If it's one of those, pick it above and try again.";
 const note=t=>{$('hits').innerHTML=t?`<p style="font-weight:700">${esc(t)}</p>`:''};
 // Live camera
 let cam=null;
@@ -294,16 +294,16 @@ $('bar').onchange=e=>{const f=e.target.files[0];e.target.value='';stopCam();if(f
 const sw={};
 async function swaps(x){
   if(sw[x.id]==='busy')return;sw[x.id]='busy';drawSwaps();
-  try{const need=organic&&['Food','Cosmetics'].includes(x.category),l=(await RD.swaps(x,ctx(),need)).map(i=>({...make(i,true),barcode:i.barcode,cats:i.cats,db:i.db,score:i.score,safety:i.safety,clean:i.clean,orgText:i.orgText,pick:i.pick,type:i.type,url:i.sources[0]?.url||''}));
+  try{const need=organic,l=(await RD.swaps(x,ctx(),need)).map(i=>({...make(i,true),barcode:i.barcode,cats:i.cats,db:i.db,score:i.score,safety:i.safety,clean:i.clean,orgText:i.orgText,pick:i.pick,type:i.type,url:i.sources[0]?.url||''}));
     const now=scans.find(s=>s.id===x.id);delete sw[x.id];
     if(now){const y={...now,swaps:l};scans=scans.map(s=>s.id===y.id?y:s);if(cur?.id===y.id)cur=y;await save(y)}
   }catch(e){sw[x.id]=why(e)}
   drawSwaps();
 }
-const goog=x=>{const org=organic&&x.category!=='Cleaning'?(x.category==='Clothing'?'organic cotton ':'certified organic '):'non toxic ',q=org+(x.type||x.category.toLowerCase());return`<p style="margin-top:10px"><a href="https://www.google.com/search?q=${encodeURIComponent(q)}">Search the web for ${esc(q)}</a></p>`};
+const goog=x=>{const org=organic?'certified organic ':'clean ',q=org+(x.type||x.category.toLowerCase());return`<p style="margin-top:10px"><a href="https://www.google.com/search?q=${encodeURIComponent(q)}">Search the web for ${esc(q)}</a></p>`};
 function drawSwaps(){
-  const o=$('sw'),x=cur;if(!o||!x)return;const st=sw[x.id],l=x.swaps,want=organic&&x.category!=='Cleaning';
-  const kinds=RD.TYPES.filter(t=>x.category==='Other'||t[1]===x.category);
+  const o=$('sw'),x=cur;if(!o||!x)return;const st=sw[x.id],l=x.swaps,want=organic;
+  const kinds=RD.TYPES.filter(t=>RD.skin(x.category)?RD.skin(t[1]):t[1]===x.category);
   o.innerHTML=`<h3>${want?'Organic and cleaner picks':'Cleaner picks'}</h3>`+(st==='busy'?'<p role="status">Finding picks.</p>':
     (l?.length?l.map((i,n)=>`<div class="sw ${col(num(i.score))}"><strong>${num(i.score)}</strong><div>${pic(i.img,'tn')}<b style="display:block">${esc(i.name)}</b><p class="pk ${i.pick==='Organic'?'Good':'Watch'}">${esc(i.pick||'')}</p><p>${num(i.score)>x.score?'Scores higher.':num(i.score)===x.score?'Scores the same.':'Scores a point lower, but it is organic.'} Safety ${num(i.safety)}, clean ${num(i.clean)}.</p>${LC.more(i,wants).filter(m=>m.p>=10).map(m=>`<p class="High"><b>${m.name}: ${m.p}% of a day</b></p>`).join('')}${/^https:\/\//.test(i.url)?`<p><a href="${esc(i.url)}">See ingredients</a></p>`:''}<button type="button" data-n="${n}">Full breakdown</button></div></div>`).join('')+(want&&!l.some(i=>i.pick==='Organic')?'<p style="margin-top:8px">No certified organic one turned up in the free database.</p>':''):
       st?`<p>${esc(st)}</p>`:l?`<p>Nothing in the free database beat it${want?' or came up as certified organic':''}. ${want?'Look for a USDA Organic or COSMOS seal.':''}</p>`:x.type||x.cats?.length?'':'<p>Pick what kind of product it is and it will find some.</p>')
@@ -326,13 +326,14 @@ $('go').onclick=()=>run(async()=>{
     pickList(l);return}
   const text=[];let fr=null;const shot=(pics.find(p=>p.front)||pics[0])?.mini||'';
   for(let i=0;i<im.length;i++){const of=im.length>1?` ${i+1} of ${im.length}`:'';say(`Reading photo${of}. The first time takes longer.`);if(pics[i].front){const f=await RD.front(im[i],(n,p)=>say(`Reading the front${of}: ${p}%`));fr=fr?{...fr,text:fr.text+' '+f.text,type:fr.type||f.type,category:fr.category||f.category,seal:fr.seal||f.seal,certs:[...fr.certs,...f.certs]}:f;continue}text.push(await RD.photo(im[i],cat,(n,p)=>say(`Reading photo${of}${n>1?', try '+n:''}: ${p}%`)))}
-  if(typed)text.push(im.length||/ingredients?\s*:/i.test(typed)?typed:cat==='Clothing'||/\d\s*%/.test(typed)?typed:'Ingredients: '+typed);
+  if(typed)text.push(im.length||/ingredients?\s*:/i.test(typed)?typed:'Ingredients: '+typed);
   const want=cat!=='Auto'?cat:pend?.category||fr?.category||'Auto',r=text.length?RD.parse(text.join('\n'),want,im.length>0):{list:[],category:want};
   if(fr&&!r.list.length){const n=q||fr.name;say('Looking it up.');const l=n?await RD.search(n,want).catch(()=>[]):[];say('');$('q').value=n;pics.filter(p=>p.front).forEach(p=>p.front=true);
     if(l.length){pickList(l,fr);return}note(n?`It read "${n}" on the front but found no match. Fix the name and tap Rate it, or add a photo of the ingredients.`:"Couldn't read the front. Type the name, or add a photo of the ingredients.");return}
+  if(RD.OUT(r.category)){say('');note(OUTMSG);return}
   if(!r.list.length){say('');note("Couldn't read any ingredients. Crop closer, avoid glare, or copy the text from your Photos app and paste it.");return}
   pics.forEach(p=>URL.revokeObjectURL(p.url));pics=[];$('q').value='';$('paste').value='';drawPics();
-  const p=pend;pend=null;const kind=p?.type||fr?.type||RD.type(q,r.category)||(r.category==='Cosmetics'||r.category==='Cleaning'?RD.type(text.join(' '),r.category):''),x=make({...r,type:kind,img:shot||p?.img,seal:r.seal||fr?.seal,certs:[...new Set([...(r.certs||[]),...(fr?.certs||[])])],name:(okCode(q)?'':q)||p?.name||fr?.name||(kind?kind[0].toUpperCase()+kind.slice(1):`${r.category} label`)+`, ${new Date().toLocaleDateString(undefined,{month:'short',day:'numeric'})}`},false);if(fr&&!p&&!okCode(q))RD.search(q||fr.name,r.category).then(l=>{if(!l.length)return;is[x.id]=l.slice(0,4);if(cur?.id===x.id&&view==='item')drawIs()}).catch(()=>{});
+  const p=pend;pend=null;const kind=p?.type||fr?.type||RD.type(q,r.category)||(RD.skin(r.category)?RD.type(text.join(' '),r.category):''),x=make({...r,type:kind,img:shot||p?.img,seal:r.seal||fr?.seal,certs:[...new Set([...(r.certs||[]),...(fr?.certs||[])])],name:(okCode(q)?'':q)||p?.name||fr?.name||(kind?kind[0].toUpperCase()+kind.slice(1):`${cat!=='Auto'?cat:RD.sort(r.category,kind,r.list)} label`)+`, ${new Date().toLocaleDateString(undefined,{month:'short',day:'numeric'})}`},false);if(fr&&!p&&!okCode(q))RD.search(q||fr.name,r.category).then(l=>{if(!l.length)return;is[x.id]=l.slice(0,4);if(cur?.id===x.id&&view==='item')drawIs()}).catch(()=>{});
   if(p)for(const[k,v]of Object.entries(p.facts||{}))if(x.facts[k]==null&&v!=null)x.facts[k]=v;
   await finish({...x,barcode:p?.barcode||'',cats:p?.cats||[],db:p?.db||''});
 });
@@ -371,13 +372,13 @@ function show(top){
   ${x.better?`<h3>Look for instead</h3><p>${esc(x.better)}</p>`:''}
   ${x.sources?.length?`<h3>Sources</h3>${x.sources.filter(s=>/^https:\/\//.test(s.url)).map(s=>`<p><a href="${esc(s.url)}">${esc(s.title)}</a></p>`).join('')}`:''}
   <div id="sw"></div>
-  ${busy?'':x.list?`<details id="ed"><summary>What it read (${x.list.length} ${x.category==='Clothing'?'material':'ingredient'}${x.list.length===1?'':'s'})</summary><form id="edit"><p class="small">Check this against the package. Fix anything wrong, one per line, and the score updates right away.</p>
+  ${busy?'':x.list?`<details id="ed"><summary>What it read (${x.list.length} ingredient${x.list.length===1?'':'s'})</summary><form id="edit"><p class="small">Check this against the package. Fix anything wrong, one per line, and the score updates right away.</p>
     <label>Product name<input id="en" type="text" maxlength="160" value="${esc(x.name)}"></label>
-    <label>${x.category==='Clothing'?'Materials and finishes':'Ingredients'}<textarea id="el" spellcheck="false">${esc(x.list.join('\n'))}</textarea></label>
+    <label>Ingredients<textarea id="el" spellcheck="false">${esc(x.list.join('\n'))}</textarea></label>
     <label>Type<select id="ec">${CATS.slice(1).map(c=>`<option${c===x.category?' selected':''}>${c}</option>`).join('')}</select></label>
     <label>Organic seal<select id="eo">${[['','Not seen'],['1','Yes, certified'],['0','No seal on it']].map(([v,t])=>`<option value="${v}"${v===(x.seal===true?'1':x.seal===false?'0':'')?' selected':''}>${t}</option>`).join('')}</select></label>
-    <label>Seals and certifications<input id="ek" type="text" maxlength="200" placeholder="USP, NSF, GOTS, OEKO-TEX" value="${esc((x.certs||[]).join(', '))}"></label>
-    ${['Food','Supplements'].includes(x.category)?`<div class="three">${[['sugar','Added sugar, g'],['sodium','Sodium, mg'],['satfat','Sat. fat, g']].map(([k,t])=>`<label>${t}<input id="f${k}" type="number" min="0" step="any" inputmode="decimal" value="${x.facts?.[k]??''}"></label>`).join('')}${wants.map(k=>`<label>${LC.NUT[k][0]}, ${LC.NUT[k][1]}<input id="f${k}" type="number" min="0" step="any" inputmode="decimal" value="${x.facts?.[k]??''}"></label>`).join('')}</div><p class="small">Amounts are per serving.</p>`:''}
+    <label>Seals and certifications<input id="ek" type="text" maxlength="200" placeholder="USDA Organic, COSMOS" value="${esc((x.certs||[]).join(', '))}"></label>
+    ${x.category==='Food'?`<div class="three">${[['sugar','Added sugar, g'],['sodium','Sodium, mg'],['satfat','Sat. fat, g']].map(([k,t])=>`<label>${t}<input id="f${k}" type="number" min="0" step="any" inputmode="decimal" value="${x.facts?.[k]??''}"></label>`).join('')}${wants.map(k=>`<label>${LC.NUT[k][0]}, ${LC.NUT[k][1]}<input id="f${k}" type="number" min="0" step="any" inputmode="decimal" value="${x.facts?.[k]??''}"></label>`).join('')}</div><p class="small">Amounts are per serving.</p>`:''}
     <button class="main">Update score</button></form></details>`:'<p class="small" style="margin-top:14px">Scored before the rulebook. Rate it again to get the new score.</p>'}
   <div class="acts"><button id="off">Report a problem with this</button><div class="two"><button id="close">Back</button><button id="del">Remove</button></div></div>`;
   drawSwaps();drawIs();
@@ -424,7 +425,7 @@ $('list').onclick=e=>{const b=e.target.closest('button');if(b){cur=scans.find(s=
 $('saveav').onclick=async()=>{const v=$('avoid').value.trim();try{if(!db||!prefs)throw 0;await db.doc('prefs/main').set({avoid:v,organic:$('orgonly').checked,wants});avoid=v;organic=$('orgonly').checked;rescore();$('avmsg').textContent='Saved.'}catch{$('avmsg').textContent="Couldn't save. Try again."}};
 $('avoid').oninput=$('orgonly').onchange=()=>$('avmsg').textContent='';
 // Rule changes reach what's already on the shelf.
-function rescore(){for(const s of scans.filter(s=>s.list)){const y=LC.score(s,ctx());if(y.score!==s.score||JSON.stringify(y.ingredients)!==JSON.stringify(s.ingredients)){scans=scans.map(o=>o.id===y.id?y:o);if(cur?.id===y.id)cur=y;save(y)}}drawList();if(cur)show()}
+function rescore(){for(const s of scans.filter(s=>s.list)){const y=LC.score({...s,cv:1,category:!s.cv&&s.category==='Cosmetics'&&s.type?RD.sort(s.category,s.type,s.list):s.category},ctx());if(y.category!==s.category||y.score!==s.score||JSON.stringify(y.ingredients)!==JSON.stringify(s.ingredients)){scans=scans.map(o=>o.id===y.id?y:o);if(cur?.id===y.id)cur=y;save(y)}}drawList();if(cur)show()}
 
 async function boot(){
   const t=setTimeout(()=>{if(!loaded){loaded=true;drawList();if(!scans.length)$('empty').textContent="Your shelf isn't loading. You can still rate things."}},10000);

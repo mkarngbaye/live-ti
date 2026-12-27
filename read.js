@@ -55,12 +55,12 @@ const STOP=/\b(contains\s*:|contains\s+(milk|wheat|soy|eggs?|tree|peanuts?|fish|
 const FIN=['water repellent','water resistant','waterproof','stain resistant','wrinkle free','wrinkle resistant','non iron','no iron','easy care','antimicrobial','anti odor','odor resistant','flame resistant','flame retardant','pfas free','pfc free'];
 // What kind of product it is: [name, category, words on the package].
 const TYPES=[
-  ['deodorant','Cosmetics',/deodorant|anti-?perspirant/],['shampoo','Cosmetics',/shampoo/],['hair conditioner','Cosmetics',/conditioner/],['body wash','Cosmetics',/body wash|shower gel/],['hand soap','Cosmetics',/hand (soap|wash)/],['bar soap','Cosmetics',/bar soap|castile/],['toothpaste','Cosmetics',/tooth ?paste/],['mouthwash','Cosmetics',/mouth ?wash|mouth rinse/],['sunscreen','Cosmetics',/sunscreen|\bspf\b/],['lip balm','Cosmetics',/lip (balm|mask|oil|butter|gloss)|chapstick/],['lipstick','Cosmetics',/lipstick/],['face wash','Cosmetics',/face wash|facial cleanser|cleanser/],['face cream','Cosmetics',/face cream|moisturi[sz]er|night cream/],['body lotion','Cosmetics',/lotion|body (cream|butter)/],['hair gel','Cosmetics',/hair gel|pomade|styling/],['makeup','Cosmetics',/mascara|foundation|concealer|eyeshadow|blush/],['perfume','Cosmetics',/perfume|cologne|eau de/],
-  ['multivitamin','Supplements',/multi-?vitamin/],['protein powder','Supplements',/protein powder|whey protein/],['vitamin D','Supplements',/vitamin d3?/],['vitamin C','Supplements',/vitamin c\b/],['magnesium','Supplements',/magnesium/],['omega 3','Supplements',/omega-? ?3|fish oil/],['probiotic','Supplements',/probiotic/],['creatine','Supplements',/creatine/],
-  ['dish soap','Cleaning',/dish (soap|liquid)/],['dishwasher detergent','Cleaning',/dishwasher/],['laundry detergent','Cleaning',/laundry|detergent/],['disinfecting wipes','Cleaning',/disinfect\w* wipes/],['glass cleaner','Cleaning',/glass cleaner|window cleaner/],['toilet cleaner','Cleaning',/toilet/],['bleach','Cleaning',/bleach/],['all purpose cleaner','Cleaning',/all.?purpose|multi.?surface|cleaner|disinfectant/],
-  ['peanut butter','Food',/(peanut|almond|nut) butter/],['cereal','Food',/cereal/],['granola','Food',/granola/],['snack bar','Food',/(granola|protein|snack|energy) bar/],['bread','Food',/bread|bagel|buns?\b/],['tortillas','Food',/tortilla/],['crackers','Food',/cracker/],['chips','Food',/chips|crisps/],['popcorn','Food',/popcorn/],['cookies','Food',/cookie|biscuit/],['chocolate','Food',/chocolate/],['candy','Food',/candy|gummies/],['ice cream','Food',/ice cream/],['yogurt','Food',/yogh?urt/],['plant milk','Food',/(oat|almond|soy|coconut) ?milk/],['milk','Food',/\bmilk\b/],['cheese','Food',/cheese/],['butter','Food',/\bbutter\b/],['pasta sauce','Food',/(pasta|marinara|tomato) sauce/],['pasta','Food',/pasta|spaghetti|macaroni/],['soup','Food',/soup|broth/],['juice','Food',/juice/],['energy drink','Food',/energy drink/],['soda','Food',/soda|cola/],['sports drink','Food',/sports drink|electrolyte/],['coffee','Food',/coffee/],['tea','Food',/\btea\b/],['salad dressing','Food',/dressing/],['ketchup','Food',/ketchup/],['mayonnaise','Food',/mayo/],['salsa','Food',/salsa/],['jam','Food',/\bjam\b|jelly|preserves/],['hot dogs','Food',/hot dog|sausage|frank/],['nuts','Food',/\bnuts\b|cashews|pistachio/],['rice','Food',/\brice\b/],
-  ['t-shirt','Clothing',/t-?shirt|\btee\b/],['underwear','Clothing',/underwear|boxers|briefs|\bbra\b/],['socks','Clothing',/socks/],['pants','Clothing',/pants|jeans|trousers|leggings/],['hoodie','Clothing',/hoodie|sweatshirt|sweater/],['jacket','Clothing',/jacket|coat/]];
-const type=(t,cat)=>TYPES.find(([,c,r])=>(!cat||cat==='Auto'||cat==='Other'||c===cat)&&r.test(String(t).toLowerCase()))?.[0]||'';
+  ['deodorant','Body care',/deodorant|anti-?perspirant/],['shampoo','Body care',/shampoo/],['hair conditioner','Body care',/conditioner/],['body wash','Body care',/body wash|shower gel/],['hand soap','Body care',/hand (soap|wash)/],['bar soap','Body care',/bar soap|castile/],['toothpaste','Body care',/tooth ?paste/],['mouthwash','Body care',/mouth ?wash|mouth rinse/],['sunscreen','Body care',/sunscreen|\bspf\b/],['lip balm','Body care',/lip (balm|mask|butter)|chapstick/],['lipstick','Cosmetics',/lipstick|lip (gloss|stain|liner|oil)/],['face wash','Body care',/face wash|facial cleanser|cleanser/],['face cream','Body care',/face cream|moisturi[sz]er|night cream/],['body lotion','Body care',/lotion|body (cream|butter)/],['hair gel','Body care',/hair gel|pomade|styling/],['makeup','Cosmetics',/mascara|foundation|concealer|eye ?shadow|eye ?liner|blush|bronzer|highlighter|brow|setting (spray|powder)|primer|nail polish|makeup|\bpalette/],['perfume','Cosmetics',/perfume|cologne|eau de/],
+  ['peanut butter','Food',/(peanut|almond|nut) butter/],['cereal','Food',/cereal/],['granola','Food',/granola/],['snack bar','Food',/(granola|protein|snack|energy) bar/],['bread','Food',/bread|bagel|buns?\b/],['tortillas','Food',/tortilla/],['crackers','Food',/cracker/],['chips','Food',/chips|crisps/],['popcorn','Food',/popcorn/],['cookies','Food',/cookie|biscuit/],['chocolate','Food',/chocolate/],['candy','Food',/candy|gummies/],['ice cream','Food',/ice cream/],['yogurt','Food',/yogh?urt/],['plant milk','Food',/(oat|almond|soy|coconut) ?milk/],['milk','Food',/\bmilk\b/],['cheese','Food',/cheese/],['butter','Food',/\bbutter\b/],['pasta sauce','Food',/(pasta|marinara|tomato) sauce/],['pasta','Food',/pasta|spaghetti|macaroni/],['soup','Food',/soup|broth/],['juice','Food',/juice/],['energy drink','Food',/energy drink/],['soda','Food',/soda|cola/],['sports drink','Food',/sports drink|electrolyte/],['coffee','Food',/coffee/],['tea','Food',/\btea\b/],['salad dressing','Food',/dressing/],['ketchup','Food',/ketchup/],['mayonnaise','Food',/mayo/],['salsa','Food',/salsa/],['jam','Food',/\bjam\b|jelly|preserves/],['hot dogs','Food',/hot dog|sausage|frank/],['nuts','Food',/\bnuts\b|cashews|pistachio/],['rice','Food',/\brice\b/]];
+const skin=c=>c==='Body care'||c==='Cosmetics',OUT=c=>!skin(c)&&c!=='Food';
+// Same rulebook for both. Makeup is Cosmetics, everything else you put on your body is Body care.
+const sort=(cat,kind,list=[])=>!skin(cat)?cat:TYPES.find(t=>t[0]===kind&&skin(t[1]))?.[1]||(list.filter(n=>/iron oxide|\bmica\b|\bci ?\d{5}|\blake\b|carmine|ultramarine/i.test(n)).length>1?'Cosmetics':'Body care');
+const type=(t,cat)=>TYPES.find(([,c,r])=>(!cat||cat==='Auto'||c===cat||(skin(c)&&skin(cat)))&&r.test(String(t).toLowerCase()))?.[0]||'';
 const BODY=/for external use|\bparfum|\baqua\b|cosmetic|dermatolog|underarm|deodorant|perspirant|shampoo|\bspf\b|glyceryl|propanediol|phenoxy|hexylglycerin|polysorbate|laureth|stearate|dimethicon|limonene|linalool|citronellol|geraniol|barbadensis|hyaluron|paraben|peg-\d|ceteareth|tocopher/ig;
 function guess(t){
   if(/\d\s*%\s*(organic |recycled |pima |merino )*(cotton|polyester|nylon|wool|linen|spandex|elastane|rayon|viscose|acrylic|silk|modal|lyocell|cashmere|polyamide|hemp|leather)/i.test(t))return'Clothing';
@@ -133,8 +133,8 @@ async function front(blob,tell){
 }
 
 // ---------- barcode to product ----------
-const HOST={food:'https://world.openfoodfacts.org',beauty:'https://world.openbeautyfacts.org',product:'https://world.openproductsfacts.org'},NAME={food:'Open Food Facts',beauty:'Open Beauty Facts',product:'Open Products Facts'};
-const IMG=/^https:\/\/[a-z]+\.open(food|beauty|products)facts\.(org|net)\//;
+const HOST={food:'https://world.openfoodfacts.org',beauty:'https://world.openbeautyfacts.org'},NAME={food:'Open Food Facts',beauty:'Open Beauty Facts'};
+const IMG=/^https:\/\/[a-z]+\.open(food|beauty)facts\.(org|net)\//;
 const FIELDS='code,product_name,product_name_en,brands,lang,ingredients_text,ingredients_text_en,nutriments,serving_quantity,labels_tags,categories_tags,image_front_small_url';
 async function get(url){const a=new AbortController(),t=setTimeout(()=>a.abort(),15000);try{const r=await fetch(url,{signal:a.signal});if(r.status===404)return null;if(r.status===429||r.status===503)throw{code:'slow'};if(!r.ok)throw{code:'down'};return await r.json()}catch(e){throw e?.code&&typeof e.code==='string'?e:{code:navigator.onLine===false?'offline':'down'}}finally{clearTimeout(t)}}
 function facts(p){
@@ -146,34 +146,35 @@ function facts(p){
 }
 function product(p,db){
   const cats=p.categories_tags||[],lab=p.labels_tags||[],has=r=>cats.some(c=>r.test(c)),en=p.ingredients_text_en||(p.lang==='en'||!p.lang?p.ingredients_text:'')||'';
-  const category=db==='food'?(has(/dietary-supplement|vitamins|protein-powders|bodybuilding/)?'Supplements':'Food'):db==='beauty'?'Cosmetics':has(/clean|detergent|laundry|dish|bleach|household/)?'Cleaning':has(/cloth|textile|apparel/)?'Clothing':'Other';
+  const category=db==='food'?(has(/dietary-supplement|vitamins/)&&!has(/protein-powder/)?'Supplements':'Food'):db==='beauty'?'Cosmetics':'Other';
   const first=String(p.brands||'').split(',')[0].trim(),nm=String(p.product_name_en||p.product_name||'').trim(),name=nm&&first&&!norm(nm).includes(norm(first))?first+' '+nm:nm||first;
   const r=en?parse('Ingredients: '+en.replace(/_/g,''),category):{list:[]};
-  return{name,category,list:r.list,facts:facts(p),seal:lab.some(l=>/^en:(organic|usda-organic|eu-organic|ecocert|cosmos-organic|gots)/.test(l)),certs:[['USDA Organic',/usda-organic/],['NSF',/nsf/],['USP',/usp-verified/],['Informed Sport',/informed-/]].filter(([,x])=>lab.some(l=>x.test(l))).map(([n])=>n),
-    img:IMG.test(p.image_front_small_url||'')?p.image_front_small_url:'',barcode:String(p.code||''),cats,db,type:type(name+' '+cats.join(' ').replace(/en:|-/g,' '),category),foreign:!en&&!!p.ingredients_text,sources:p.code?[{title:NAME[db],url:`${HOST[db]}/product/${encodeURIComponent(p.code)}`}]:[]};
+  const kind=type(name+' '+cats.join(' ').replace(/en:|-/g,' '),category);
+  return{name,category:sort(category,kind,r.list),list:r.list,facts:facts(p),seal:lab.some(l=>/^en:(organic|usda-organic|eu-organic|ecocert|cosmos-organic|gots)/.test(l)),certs:[['USDA Organic',/usda-organic/],['NSF',/nsf/],['USP',/usp-verified/],['Informed Sport',/informed-/]].filter(([,x])=>lab.some(l=>x.test(l))).map(([n])=>n),
+    img:IMG.test(p.image_front_small_url||'')?p.image_front_small_url:'',barcode:String(p.code||''),cats,db,type:kind,foreign:!en&&!!p.ingredients_text,sources:p.code?[{title:NAME[db],url:`${HOST[db]}/product/${encodeURIComponent(p.code)}`}]:[]};
 }
 async function barcode(code){
   const q=`/api/v2/product/${code}.json?fields=${FIELDS}`;let half=null,err=null,ok=0;
   const got=await Promise.all(Object.keys(HOST).map(async k=>{try{const j=await get(HOST[k]+q);ok++;return j?.product&&j.status!==0?product(j.product,k):null}catch(e){err=e;return null}}));
   for(const r of got)if(r){if(r.list.length)return r;half||=r}
-  if(half)return half;if(err&&ok<3)throw err;return null;
+  if(half)return half;if(err&&ok<2)throw err;return null;
 }
-const DBS=c=>c==='Cosmetics'?['beauty','food']:c==='Food'||c==='Supplements'?['food']:c==='Cleaning'?['product','beauty']:['food','beauty','product'];
+const DBS=c=>skin(c)?['beauty']:c==='Food'?['food']:['food','beauty'];
 const find=(k,q,org,n)=>get(`${HOST[k]}/cgi/search.pl?search_terms=${encodeURIComponent(q)}&search_simple=1&action=process&json=1&sort_by=unique_scans_n&page_size=${n}${org?'&tagtype_0=labels&tag_contains_0=contains&tag_0=organic':''}&fields=${FIELDS}`).then(j=>(j?.products||[]).map(p=>product(p,k)).filter(p=>p.name&&p.barcode));
 async function search(q,cat){
-  let err=null;const l=(await Promise.all(DBS(cat).map(k=>find(k,q,0,10).catch(e=>{err=e;return[]})))).flat();if(!l.length&&err)throw err;return l.filter((p,i)=>l.findIndex(q=>q.barcode===p.barcode)===i);
+  let err=null;const l=(await Promise.all(DBS(cat).map(k=>find(k,q,0,10).catch(e=>{err=e;return[]})))).flat();if(!l.length&&err)throw err;return l.filter((p,i)=>!OUT(p.category)&&l.findIndex(q=>q.barcode===p.barcode)===i);
 }
 // Something to switch to, every time: organic first, then cleaner. "need" means the person wants organic.
 async function swaps(x,ctx,need){
   const out=[],seen=new Set([norm(x.name)]),q=x.type,tag=(x.cats||[]).filter(c=>/^en:/.test(c)).at(-1);let err=null,ok=0;
-  const take=(l,org)=>{for(const r of l){const k=norm(r.name);if(!r.list.length||seen.has(k)||r.barcode===x.barcode||(org&&!r.seal)||(x.category!=='Other'&&r.category!==x.category))continue;
+  const take=(l,org)=>{for(const r of l){const k=norm(r.name);if(!r.list.length||seen.has(k)||r.barcode===x.barcode||(org&&!r.seal)||(skin(x.category)?!skin(r.category):r.category!==x.category))continue;
     const s=LC.score({...r,seal:r.seal||null},ctx);if(s.todo.length>s.list.length*.2||s.blank||s.noFacts||s.ingredients.some(g=>g.why.startsWith('On your avoid')))continue;
     if(org&&x.level!=='certified'?s.score<x.score-1:s.score<=x.score)continue;seen.add(k);out.push({...s,pick:r.seal?'Organic':'Cleaner, not organic'})}};
   const tries=[];for(const org of need?[1,0]:[0]){if(tag&&x.db)tries.push([org,()=>get(`${HOST[x.db]}/api/v2/search?categories_tags=${encodeURIComponent(tag)}${x.db==='food'?'&countries_tags=en:united-states':''}${org?'&labels_tags=en:organic':''}&sort_by=unique_scans_n&page_size=50&fields=${FIELDS}`).then(j=>(j?.products||[]).map(p=>product(p,x.db)))]);
-    if(q&&x.category!=='Clothing')tries.push([org,()=>find(DBS(x.category)[0],q,org,50)])}
+    if(q)tries.push([org,()=>find(DBS(x.category)[0],q,org,50)])}
   for(const[org,f]of tries){if(out.length>=3||(!org&&out.length))break;try{take(await f(),org);ok++}catch(e){err=e;if(e.code==='offline'||e.code==='slow')break}}
   if(!ok&&err)throw err;return out.sort((a,b)=>(b.seal?1:0)-(a.seal?1:0)||b.score-a.score).slice(0,3);
 }
-globalThis.RD={db,backup,restore,parse,photo,barcode,search,swaps,tag,front,type,TYPES,IMG};
+globalThis.RD={db,backup,restore,parse,photo,barcode,search,swaps,tag,front,type,sort,skin,OUT,TYPES,IMG};
 if(typeof navigator!=='undefined')navigator.storage?.persist?.().catch?.(()=>{});
 }
