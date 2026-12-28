@@ -101,6 +101,8 @@ function nutrition(t){
   f.sodium=g(/sodium\s*(\d+(?:\.\d+)?)\s*mg/i);const none=/not a significant source of([^.]*)/i.exec(t)?.[1]||'';f.satfat=g(/sat(?:urated|\.)?\s*fat\s*(\d+(?:\.\d+)?)\s*g/i);f.protein=g(/protein\s*(\d+(?:\.\d+)?)\s*g/i);f.carbs=g(/total carb[a-z.]*\s*(\d+(?:\.\d+)?)\s*g/i);f.fiber=g(/fiber\s*(\d+(?:\.\d+)?)\s*g/i);f.calories=g(/calories\s*(\d{1,4})\b/i);
   f.total=g(/total sugars?\s*(\d+(?:\.\d+)?)\s*g/i);if(f.satfat==null&&(/saturated/i.test(none)||/total fat\s*0\s*g/i.test(t)))f.satfat=0;if(f.sodium==null&&/sodium/i.test(none))f.sodium=0;
   for(const[k,r,u]of[['iron','iron','mg'],['calcium','calcium','mg'],['potassium','potassium','mg'],['magnesium','magnesium','mg'],['zinc','zinc','mg'],['vitd','vitamin d3?','mcg'],['vitc','vitamin c','mg'],['b12','vitamin b-?12','mcg'],['folate','folate','mcg']])f[k]=g(new RegExp(`${r}\\s*(?:\\([^)]*\\)\\s*)?(\\d+(?:\\.\\d+)?)\\s*${u}\\b`,'i'));
+  f.fat=g(/total fat\s*(\d+(?:\.\d+)?)\s*g/i);f.trans=g(/trans\s*fat\s*(\d+(?:\.\d+)?)\s*g/i);f.chol=g(/cholesterol\s*(?:less than\s*)?(\d+(?:\.\d+)?)\s*mg/i);
+  if(f.trans==null&&(/trans/i.test(none)||f.fat===0))f.trans=0;if(f.chol==null&&/cholesterol/i.test(none))f.chol=0;
   return f;
 }
 
@@ -228,7 +230,7 @@ const FIELDS='code,product_name,product_name_en,brands,lang,ingredients_text,ing
 async function get(url){const a=new AbortController(),t=setTimeout(()=>a.abort(),15000);try{const r=await fetch(url,{signal:a.signal});if(r.status===404)return null;if(r.status===403||r.status===401)throw{code:'key'};if(r.status===429||r.status===503)throw{code:'slow'};if(!r.ok)throw{code:'down'};return await r.json()}catch(e){throw e?.code&&typeof e.code==='string'?e:{code:navigator.onLine===false?'offline':'down'}}finally{clearTimeout(t)}}
 function facts(p){
   const n=p.nutriments||{},q=+p.serving_quantity||0,v=(k,m=1)=>{let x=n[k+'_serving'];if(x==null||x==='')x=q&&n[k+'_100g']!=null?n[k+'_100g']*q/100:null;return x==null||!isFinite(x)?null:Math.round(x*m*10)/10};
-  const f={sugar:v('added-sugars'),total:v('sugars'),sodium:v('sodium',1e3),satfat:v('saturated-fat'),protein:v('proteins'),carbs:v('carbohydrates'),calories:v('energy-kcal'),fiber:v('fiber'),iron:v('iron',1e3),calcium:v('calcium',1e3),potassium:v('potassium',1e3),magnesium:v('magnesium',1e3),zinc:v('zinc',1e3),vitd:v('vitamin-d',1e6),vitc:v('vitamin-c',1e3),b12:v('vitamin-b12',1e6),folate:v('vitamin-b9',1e6)??v('folates',1e6)};
+  const f={sugar:v('added-sugars'),total:v('sugars'),sodium:v('sodium',1e3),satfat:v('saturated-fat'),fat:v('fat'),trans:v('trans-fat'),chol:v('cholesterol',1e3),protein:v('proteins'),carbs:v('carbohydrates'),calories:v('energy-kcal'),fiber:v('fiber'),iron:v('iron',1e3),calcium:v('calcium',1e3),potassium:v('potassium',1e3),magnesium:v('magnesium',1e3),zinc:v('zinc',1e3),vitd:v('vitamin-d',1e6),vitc:v('vitamin-c',1e3),b12:v('vitamin-b12',1e6),folate:v('vitamin-b9',1e6)??v('folates',1e6)};
   if(f.sugar==null&&v('sugars')===0)f.sugar=0;
   // Volunteers type these in, so throw out amounts that can't be right.
   for(const[k,[,,dv]]of Object.entries(LC.NUT))if(f[k]>dv*(k==='calories'||k==='carbs'||k==='protein'?1.5:30))f[k]=null;if(f.sodium>6000)f.sodium=null;return f;
@@ -244,7 +246,7 @@ function product(p,db){
 }
 // ---------- USDA FoodData Central: brand and store-brand food, by barcode ----------
 const USDA='https://api.nal.usda.gov/fdc/v1',ukey=()=>S['prefs/usda']?.key||'';
-const NUM={539:'sugar',269:'total',307:'sodium',606:'satfat',203:'protein',205:'carbs',208:'calories',291:'fiber',303:'iron',301:'calcium',306:'potassium',304:'magnesium',309:'zinc',328:'vitd',401:'vitc',418:'b12',417:'folate'};
+const NUM={539:'sugar',269:'total',307:'sodium',606:'satfat',204:'fat',605:'trans',601:'chol',203:'protein',205:'carbs',208:'calories',291:'fiber',303:'iron',301:'calcium',306:'potassium',304:'magnesium',309:'zinc',328:'vitd',401:'vitc',418:'b12',417:'folate'};
 const title=s=>String(s||'').trim().replace(/\s+/g,' ').toLowerCase().replace(/(^|[\s(&\/-])([a-z])/g,(m,a,b)=>a+b.toUpperCase());
 const uget=(path,q,key=ukey())=>get(`${USDA}${path}?api_key=${encodeURIComponent(key)}${q||''}`);
 function ufacts(p){
@@ -296,13 +298,13 @@ async function search(q,cat){
 }
 // Something to switch to, every time: organic first, then cleaner. "need" means the person wants organic.
 async function swaps(x,ctx,need){
-  x=x.blank?{...x,score:-1}:x;const out=[],seen=new Set([norm(x.name)]),q=x.type,tag=(x.cats||[]).filter(c=>/^en:/.test(c)).at(-1),spare=[];let err=null,ok=0;
+  const pt=s=>LC.main(s,ctx.goals),base=x.blank?-1:pt(x),out=[],seen=new Set([norm(x.name)]),q=x.type,tag=(x.cats||[]).filter(c=>/^en:/.test(c)).at(-1),spare=[];let err=null,ok=0;
   // mode: 'org' certified or made of organic ingredients, 'better' scores higher, 'like' same kind of thing at any score.
   const take=(l,mode)=>{for(const r of l){const k=norm(r.name);if(out.length>=3)return;if(!r.list.length||seen.has(k)||(r.barcode&&bare(r.barcode)===bare(x.barcode))||(skin(x.category)?!skin(r.category):r.category!==x.category))continue;
-    const s=LC.score({...r,seal:r.seal||null},ctx);if(s.todo.length>s.list.length*.2||s.blank||(s.noFacts&&!r.own)||s.ingredients.some(g=>g.why.startsWith('On your avoid')))continue;
+    const s=LC.score({...r,seal:r.seal||null},ctx);if(s.todo.length>s.list.length*.2||s.blank||(s.noFacts&&!r.own&&LC.lead(ctx.goals)==='health')||s.ingredients.some(g=>g.why.startsWith('On your avoid')))continue;
     const org=s.level==='certified'?'Organic':x.category==='Food'&&s.level==='some'&&/organic/i.test(r.name)?'Organic ingredients':'';
-    if(mode==='org'?!org||(x.level==='certified'?s.score<=x.score:s.score<x.score-1):mode==='better'&&s.score<=x.score)continue;
-    seen.add(k);out.push({...s,pick:org||(mode==='like'&&s.score<=x.score?'Similar, not organic':'Cleaner, not organic')})}};
+    if(mode==='org'?!org||(x.level==='certified'?pt(s)<=base:pt(s)<base-1):mode==='better'&&pt(s)<=base)continue;
+    seen.add(k);out.push({...s,pick:org||(mode==='like'&&pt(s)<=base?'Similar, not organic':(LC.lead(ctx.goals)==='health'&&s.health!=null?'Healthier':'Cleaner')+', not organic')})}};
   const own=(globalThis.PRODUCTS||[]).map(mine).filter(p=>q&&p.type===q);if(need)take(own,'org');else take(own,'better');
   const tries=[],same=l=>l.filter(p=>p.type===q);
   for(const org of need?[1,0]:[0]){
@@ -317,7 +319,7 @@ async function swaps(x,ctx,need){
   // USDA has no pictures or organic seals, so look those up by barcode. That has its own, bigger limit.
   await Promise.all(out.map(async(s,i)=>{if(s.img||!s.barcode||skin(s.category))return;try{const j=await get(`${HOST.food}/api/v2/product/${bare(s.barcode).padStart(12,'0')}.json?fields=code,labels_tags,image_front_small_url`),p=j?.product;if(!p)return;
     const o=product(p,'food');out[i]={...s,img:o.img};if(o.seal&&!s.seal)out[i]={...LC.score({...s,img:o.img,seal:true},ctx),pick:'Organic'}}catch{}}));
-  const rank=s=>s.pick==='Organic'?2:s.pick==='Organic ingredients'?1:0;return out.sort((a,b)=>rank(b)-rank(a)||b.score-a.score);
+  const rank=s=>s.pick==='Organic'?2:s.pick==='Organic ingredients'?1:0;return out.sort((a,b)=>rank(b)-rank(a)||pt(b)-pt(a)||b.score-a.score);
 }
 globalThis.RD={findBars,look,nutrition,usdaKey,ukey,db,backup,restore,parse,photo,barcode,search,swaps,tag,front,type,sort,skin,OUT,TYPES,IMG};
 if(typeof navigator!=='undefined')navigator.storage?.persist?.().catch?.(()=>{});

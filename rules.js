@@ -276,7 +276,7 @@ const SWEET=/sugar|syrup|honey|nectar|juice|cane|molasses|\bdate|glucose|fructos
 const cut=x=>x.category==='Food'&&(x.list||[]).length>0&&x.facts?.sugar>=2&&!x.list.some(n=>SWEET.test(n));
 // x: {name, category, list:[names], facts:{sugar,sodium,satfat}}
 function score(x,{learned,avoid='',organic=false}={}){
-  const food=x.category==='Food',supp=x.category==='Supplements',wear=x.category==='Clothing',certs=(x.certs||[]).join(' '),f=x.facts||{},has=(food||supp)&&['sugar','sodium','satfat'].some(k=>f[k]!=null),todo=[],unr=[],items=[],lead=(x.list||[]).find(n=>find('Food',n)?.why!=='Just water.');let known=0;const seen=new Set();
+  const food=x.category==='Food',supp=x.category==='Supplements',wear=x.category==='Clothing',certs=(x.certs||[]).join(' '),f=x.facts||{},has=(food||supp)&&['sugar','sodium','satfat'].some(k=>f[k]!=null),todo=[],unr=[],items=[];let known=0;const seen=new Set();
   const terms=avoid.split(/[,\n]/).map(t=>norm(t).replace(/s$/,'')).filter(t=>t.length>2);
   const total=wear?(x.list||[]).reduce((t,n)=>t+(pct(n)||0),0):0,safe=/oeko|gots|bluesign/i.test(certs);
   for(const raw of x.list||[]){
@@ -285,9 +285,8 @@ function score(x,{learned,avoid='',organic=false}={}){
     let rating=r?.rating||'Fine',why=r?.why||'',s=r?.s||0,c=r?.c||0;
     // Banned in Europe can't be a "fine" here, even if our own rule was easy on it.
     if(r&&r.tag!=='eu'&&L[x.category]==='C'&&euTag(forms(raw))==='B'){s=Math.max(s,1.5);c=Math.max(c,1.5);if(rating!=='Avoid')rating='Watch';why='The EU bans this in cosmetics. '+why}
-    if(r?.tag==='sugar'&&!has)c*=2;
-    // Sugar before anything else but water means the product is mostly sugar.
-    if(food&&r?.tag==='sugar'&&raw===lead){c+=2;why='Sugar is the main ingredient.';rating='Watch'}
+    // Clean is about what an ingredient is. How much sugar, salt or fat you get belongs to the Health score.
+    if(food&&r){if(r.tag==='sugar'&&r.rating==='Fine')c*=.6;else if(r.tag==='salt')c=0;else if(r.tag==='refined'||(r.tag==='oil'&&/saturated/.test(r.why)))c*=.6;c*=1.25}
     if(wear&&r&&r.tag!=='finish'){const q=pct(raw),k=total?(q?(q/total)**.8:.1):(1/Math.max(1,x.list.length))**.8;s*=k;c*=k;if(rating==='Watch'&&total&&(q||0)/total<=.1)rating='Fine'}
     if(wear&&safe)s*=.5;
     const hit=terms.some(t=>n.includes(t)||(r&&r.tag&&t.split(' ').includes(r.tag)));
@@ -299,34 +298,90 @@ function score(x,{learned,avoid='',organic=false}={}){
     else items.push({name:'No testing seal seen',rating:'Watch',why:'The FDA doesn\'t approve supplements before they\'re sold, so a USP or NSF seal matters. Add it below if it has one.',evidence:'Strong',s:.8,c:1.2});
   }
   if(wear&&safe)items.push({name:/gots/i.test(certs)?'GOTS certified':/oeko/i.test(certs)?'OEKO-TEX tested':'bluesign approved',rating:'Good',why:'Checked against limits for harmful chemicals, which the fabric tag alone can\'t show.',evidence:'Strong',s:0,c:0});
-  if(food||supp){
-    const add=(v,name,steps,why)=>{const t=steps.find(t=>v>=t[0]);if(v!=null&&t)items.push({name:`${name} per serving`,rating:t[3],why:t[4]||why,evidence:'Strong',s:t[1],c:t[2],fact:1})};
-    add(f.sugar,`Added sugar, ${f.sugar} g`,[[25,3,6,'Avoid','Half a day\'s limit or more in one serving.'],[10,1.2,3.6,'Watch'],[5,.3,1.5,'Watch','A moderate amount. It adds up.']],"A lot for one serving: 20% or more of the daily limit.");
-    // Natural sugar still counts a little when there's a lot of it, like dried fruit or juice.
-    // Juice counts more than fruit, since the fiber is gone.
-    const juicy=lead&&/\bjuice\b/.test(norm(lead))&&!/lemon|lime/.test(norm(lead));
-    if(juicy&&!(f.sugar>=5))add(f.total,`Total sugar, ${f.total} g`,[[25,1,4,'Watch'],[15,.6,3,'Watch']],'It comes from the fruit, but juice has little fiber, so it hits a lot like added sugar. A small glass is better.');
-    else if(!(f.sugar>=5))add(f.total,`Total sugar, ${f.total} g`,[[25,.6,2.6,'Watch'],[15,.3,1.6,'Watch']],'Mostly natural sugar, but a lot for one serving. Dried fruit and juice go down fast.');
-    add(f.sodium,`Sodium, ${f.sodium} mg`,[[800,1.5,3,'Avoid','More than a third of the daily limit.'],[460,.8,2,'Watch'],[250,.2,.8,'Fine','A moderate amount.']],'High: 20% or more of the daily limit.');
-    add(f.satfat,`Saturated fat, ${f.satfat} g`,[[8,1,2,'Watch','High: 40% or more of the daily value.'],[4,.5,1.2,'Watch'],[2.5,.2,.7,'Fine','A moderate amount.']],'High: 20% or more of the daily value.');
-  }
   // Organic: labels must name each organic ingredient, so a full list with none named isn't organic.
   const names=(wear?(x.list||[]).filter(n=>pct(n)||find('Clothing',n)?.tag!=='finish'):x.list||[]).filter(n=>!/^(water|aqua|salt|sea salt|filtered water|purified water)$/.test(norm(n).replace(PRE,''))),org=names.filter(n=>/\borganic\b/i.test(n)).length;
   const level=x.seal===true||/gots/i.test(certs)?'certified':x.seal===false&&!org?'none':org?'some':names.length?'none':'unknown';
   const orgText={certified:'Certified organic',some:`${org} of ${names.length} ${wear?'materials':'ingredients'} organic, no seal seen`,none:'Not organic',unknown:"Can't tell if it's organic"}[level];
-  if(organic&&food&&level==='none')items.push({name:'Not organic',rating:'Watch',why:'You eat strictly organic, so it loses a little here. It says nothing about safety.',evidence:'',s:0,c:1.5});
+  // Organic is a badge, not points. It's how something was grown, not what's in it.
   const safety=cl(Math.round(10-sum(items.map(i=>i.s),.85))),clean=cl(Math.round(10-sum(items.map(i=>i.c),.87))),banned=eu(x).ban.length>0,usban=food&&(x.list||[]).some(n=>fdaTag(forms(n))==='ban'&&find('Food',n)?.tag==='eu'),
     // Something banned in Europe can't come out better than "now and then".
-    sc=usban?Math.min(3,overall(safety,clean)):banned?Math.min(5,overall(safety,clean)):overall(safety,clean);
+    raw0=food?Math.min(safety<=3?safety:10,Math.round(safety*.2+clean*.8)):overall(safety,clean),avoidIt=food&&items.some(i=>i.rating==='Avoid'),
+    sc=usban?Math.min(3,raw0):banned||avoidIt?Math.min(5,raw0):raw0;
   const w=i=>i.s*.4+i.c*.6,groups=new Map(),order={Avoid:0,Watch:1,Fine:2,Good:3};
   for(const i of items){if(i.rating==='Fine'&&w(i)<.25)continue;const k=i.rating+i.why,g=groups.get(k);if(g){g.name+=', '+i.name;g.w+=w(i)}else groups.set(k,{name:i.name,rating:i.rating,why:i.why,evidence:i.evidence,w:w(i),hit:i.hit})}
   const ingredients=[...groups.values()].sort((a,b)=>(b.hit?1:0)-(a.hit?1:0)||order[a.rating]-order[b.rating]||b.w-a.w).map(({name,rating,why,evidence})=>({name,rating,why,evidence}));
-  const seenWhy=new Set(),drag=items.filter(i=>w(i)>=.35&&!(i.tag==='sugar'&&f.sugar>=5)).sort((a,b)=>w(b)-w(a)).filter(i=>!seenWhy.has(i.why)&&seenWhy.add(i.why)).slice(0,3).map(i=>low(i.name.replace(/ per serving$/,'').replace(/, [\d.]+ m?g$/,'')));
-  const d=and(drag),verdict=!known?'Nothing scored yet.':sc>=9&&supp?'Clean formula. Stick to the dose on the label.':sc>=9?'Good to use. Nothing here to worry about at normal use.':sc>=7?`Good for regular use.${d?` Small knocks for ${d}.`:''}`:sc>=4?`OK now and then.${d?` Held back by ${d}.`:''}`:sc>=2?`I'd find a better one.${d?` Mostly because of ${d}.`:''}`:`Skip it.${d?` Mostly because of ${d}.`:''}`;
+  const seenWhy=new Set(),drag=items.filter(i=>w(i)>=.35).sort((a,b)=>w(b)-w(a)).filter(i=>!seenWhy.has(i.why)&&seenWhy.add(i.why)).slice(0,3).map(i=>low(i.name.replace(/ per serving$/,'').replace(/, [\d.]+ m?g$/,'')));
+  const d=and(drag),verdict=!known?'Nothing scored yet.':sc>=9&&supp?'Clean formula. Stick to the dose on the label.':sc>=9?(items.some(i=>i.why.startsWith('On your avoid'))?'It has something you avoid. The rest looks good.':'Nothing in here to worry about.'):sc>=7?`Small knocks for ${d||'a few small things'}.`:sc>=4?`Held back by ${d||'a few things'}.`:`Mostly because of ${d||'what is in it'}.`;
   const meds=supp&&items.some(i=>i.tag==='herb'),all=(x.list||[]).map(norm),any=re=>x.category==='Cleaning'&&all.some(n=>re.test(n)),warning=any(/hypochlorite|bleach$|^chlorine/)&&!any(/^oxygen bleach/)?'Never mix with ammonia, vinegar, other acids or any other cleaner. It can make toxic gas.':any(/ammonia|ammonium hydroxide/)?'Never mix with bleach. It makes toxic gas.':any(/hydrochloric|sulfuric|hydrofluoric|hydrogen chloride|bifluoride/)?'Never mix with bleach. Use gloves, eye protection and fresh air.':any(/hydrogen peroxide/)?"Don't mix with vinegar or bleach.":meds?'If you take any medicine, ask a pharmacist before using this.':wear&&items.some(i=>i.tag==='finish'&&/formaldehyde/.test(i.why))?'Wash it before you wear it.':'';
   const bd=drag.filter(t=>t!=='not organic'),better=drag.length?`${bd.length<drag.length?'A certified organic one':'One'}${bd.length?' without ':''}${and(bd.map(t=>/^(added sugar|sodium|saturated fat)$/.test(t)?'high '+t.replace('added ',''):t))}.`:'';
-  return{...x,safety,clean,score:sc,ingredients,verdict,warning,better,todo,noFacts:food&&!has,blank:!known||cut(x)||(todo.length+unr.length)*3>=(todo.length+unr.length+known),unr,short:cut(x),known,level,orgText,v:2};
+  const hl=health(x);
+  return{...x,safety,clean:sc,score:sc,health:hl?hl.score:null,hwhy:hl?hl.why:'',ingredients,verdict,warning,better,todo,noFacts:food&&!hl,blank:!known||cut(x)||(todo.length+unr.length)*3>=(todo.length+unr.length+known),unr,short:cut(x),known,level,orgText,v:2};
 }
+// ---------- Health score (food only) ----------
+// Uses the FDA's daily values for a 2,000 calorie day, per serving. 5% of a day is low, 20% is high.
+// key: [name, unit, daily value, kind]. down: less is better. up: more is better. info: shown, not scored on its own.
+const DAY={calories:['Calories','',2000,'down'],fat:['Total fat','g',78,'down'],satfat:['Saturated fat','g',20,'down'],trans:['Trans fat','g',0,'down'],chol:['Cholesterol','mg',300,'down'],sodium:['Sodium','mg',2300,'down'],carbs:['Total carbs','g',275,'info'],fiber:['Fiber','g',28,'up'],total:['Total sugar','g',0,'info'],sugar:['Added sugar','g',50,'down'],protein:['Protein','g',50,'up']};
+const SPARE=['vitd','calcium','iron','potassium','vitc','magnesium','folate','b12','zinc'];
+// Points off or on for a share of the day, read off a line drawn through these spots.
+const line=(p,l)=>{if(p<=l[0][0])return 0;for(let i=1;i<l.length;i++)if(p<=l[i][0]){const[a,b]=[l[i-1],l[i]];return a[1]+(b[1]-a[1])*(p-a[0])/(b[0]-a[0])}return l.at(-1)[1]};
+function health(x){
+  if(x.category!=='Food')return null;const f=x.facts||{},v=k=>f[k]??null,sw=v('sugar')??v('total');
+  if([sw,v('sodium'),v('satfat'),v('calories')].filter(n=>n!=null).length<3)return null;
+  const L0=(x.list||[]).filter(n=>find('Food',n)?.why!=='Just water.'),tags=L0.map(n=>find('Food',n)?.tag),lead=L0[0]||'',lt=tags[0],nl=norm(lead);
+  if(!L0.length&&x.list?.length)return{score:10,why:'It\'s water.'};
+  // Alcohol has no safe "healthy" number, so it doesn't get one.
+  if(/^(red |white |rose |sparkling )?(wine|beer|vodka|gin|rum|whiskey|whisky|tequila|brandy|sake|liqueur)$/.test(nl)||(x.cats||[]).includes('en:alcoholic-beverages'))return null;
+  const sugary=tags.includes('sugar'),juice=/\bjuice\b/.test(nl)&&!/lemon|lime/.test(nl),oil=/\b(olive|avocado) oil\b/.test(nl);
+  // Nuts, seeds, plain meat, eggs, fruit and good oils are filling and come with a lot else, so their calories and fat count less.
+  const plain=oil||(['whole'].includes(lt)&&!sugary&&!tags.some(t=>['refined','seed oil','transfat','starch','flavor'].includes(t))&&!juice);
+  // The FDA doesn't count the saturated fat that comes naturally in seafood, nuts, seeds, soy and good oils. Anything else that's high in it loses the lighter touch.
+  const kind=plain&&(oil||/\b(almond|cashew|walnut|pecan|pistachio|hazelnut|macadamia|peanut|nut|seed|chia|flax|hemp|sesame|tahini|salmon|tuna|sardine|trout|mackerel|herring|anchov(y|ie)|cod|fish|shrimp|crab|soy|soybean|tofu|edamame|avocado)s?\b/.test(nl)),red=/\b(beef|pork|lamb|veal|goat|bacon|ham|sausage)\b/.test(nl),whole=plain&&(kind||(v('satfat')||0)<4);
+  // Older labels only list total sugar. If there's sugar in the ingredients, count it all as added.
+  let add=v('sugar');if(add==null&&sugary)add=v('total');
+  const nat=Math.max(0,(v('total')??add??0)-(add||0)),free=(add||0)+(juice?nat*.7:0),D=k=>(v(k)||0)/DAY[k][2]*100,down=[],up=[],cured=tags.includes('preservative')&&L0.some(n=>/nitrite|nitrate|celery (powder|juice)/i.test(n));
+  const off=(n,p)=>p>0&&down.push([n,p]),on=(n,p,d)=>p>0&&up.push([n,p,d]);
+  off(juice&&nat>(add||0)?'sugar':'added sugar',line(free/50*100,[[4,0],[10,.9],[20,2.3],[50,5],[100,7.5]]));
+  if(!juice)off('natural sugar',line(nat,[[12,0],[20,1.1],[35,2]])*(whole&&!/dried|dates|raisins/.test(nl)&&nat<20?1:1));
+  off('saturated fat',line(D('satfat'),[[5,0],[10,.5],[20,1.9],[50,4.5],[100,6]])*(kind?.4:whole&&D('satfat')<13?.6:1));
+  off('sodium',line(D('sodium'),[[6,0],[10,.5],[20,1.9],[50,4.5],[100,6.5]]));
+  off('trans fat',Math.max(line(v('trans')||0,[[0,0],[.5,1.2],[1,2.4],[2.2,4.5]]),tags.includes('transfat')?3:0)); // WHO: under 1% of calories, about 2.2 g a day, from any source.
+  off('cholesterol',line(D('chol'),[[20,0],[60,.6],[120,1.5]]));
+  off('total fat',line(D('fat'),whole?[[20,0],[50,.3]]:[[10,0],[20,.6],[50,1.6]]));
+  off('calories',line(D('calories'),[[5,0],[10,.5],[20,1.6],[40,3.5],[60,5]])*(whole?.3:1));
+  // Lots of carbs with almost no fiber.
+  if(v('carbs')!=null&&!sugary&&!juice&&v('carbs')>15&&(v('fiber')||0)<v('carbs')/15)off('low fiber for the carbs',line(D('carbs'),[[5,0],[15,.8],[30,1.6]])*(whole?.4:1));
+  on('fiber',line(D('fiber'),[[3,0],[10,.8],[20,1.6]]),D('fiber'));on('protein',line(D('protein'),[[4,0],[10,.6],[20,1.3],[40,1.8]])*(red||cured?.5:1),D('protein'));
+  const mins=SPARE.map(k=>[k,v(k)?v(k)/NUT[k][2]*100:0]).filter(m=>m[1]>=10).sort((a,b)=>b[1]-a[1]);for(const[k,p]of mins.slice(0,3))on(NUT[k][0],p>=20?.5:.3,p);
+  // Diet drinks and the like: nothing bad on the label, but nothing in it for you either.
+  const empty=(v('calories')??50)<15&&!up.length&&tags.some(t=>t==='sweetener'||t==='dye');
+  off('being a processed meat',cured?2.5:0);
+  let sc=(whole?8.6:7.5)-sum(down.map(d=>d[1]),.92)+Math.min(2.4,sum(up.map(u=>u[1]),.85));
+  if(empty)sc=Math.min(sc,6);
+  // The FDA calls 20% of a day "high". High in added sugar, sodium or saturated fat means it can't be green.
+  const high=[(add||0)>=10&&'added sugar',D('sodium')>=20&&'sodium',!kind&&D('satfat')>=20&&'saturated fat'].filter(Boolean);if(high.length)sc=Math.min(sc,6.4);
+  // Candy with a tiny serving can look fine on paper. If it's mostly sugar, it tops out at 5.
+  const candy=lt==='sugar'&&L0.length>1;if(candy)sc=Math.min(5,sc-1);
+  // Bottom end is squeezed, so 0 is saved for the worst of the worst.
+  if(sc<3)sc=3*Math.exp((sc-3)/4);
+  const score=cl(Math.round(sc)),bad=down.filter(d=>d[1]>=.45).sort((a,b)=>b[1]-a[1]).slice(0,3).map(d=>d[0]),gd=score<4?[]:up.filter(u=>u[2]>=10).sort((a,b)=>b[1]-a[1]).slice(0,2).map(u=>/^Vit/.test(u[0])?u[0]:u[0].toLowerCase());
+  const why=[candy?free<10?'Mostly sugar, even if the serving is small.':'Mostly sugar.':empty?'Nothing much in it either way.':bad.length?`Held back by ${and(bad)}.`:'',gd.length?`Good source of ${and(gd)}.`:''].filter(Boolean).join(' ')||'Nothing high on the label.',gap=[[sw,'sugar'],[v('sodium'),'sodium'],[v('satfat')??((v('fat')??1)<.5?0:null),'saturated fat'],[v('calories'),'calories']].filter(g=>g[0]==null).map(g=>g[1]);
+  // A missing number isn't a zero. Say so.
+  return{score,why:why+(gap.length?` We didn't see ${gap.join(' or ')}, so the real score could be lower.`:''),whole,high};
+}
+// Do the label's own numbers agree? Fat has 9 calories a gram, carbs and protein 4. Catches misreads and bad database entries.
+function odd(x){
+  const f=x.facts||{},v=k=>f[k]??null,out=[],over=(a,b,t,slack=1)=>v(a)!=null&&v(b)!=null&&v(a)>v(b)+slack&&out.push(t);if(x.category!=='Food')return out;
+  over('sugar','total','added sugar is more than total sugar');over('total','carbs','sugar is more than total carbs',1.5);over('fiber','carbs','fiber is more than total carbs',1.5);
+  if(v('satfat')!=null&&v('fat')!=null&&v('satfat')+(v('trans')||0)>v('fat')+1)out.push('saturated fat is more than total fat');
+  if(['calories','fat','carbs','protein'].every(k=>v(k)!=null)){const hi=v('fat')*9+v('carbs')*4+v('protein')*4,lo=hi-(v('fiber')||0)*4,c=v('calories'),room=Math.max(35,hi*.25);
+    if(c>hi+room||c<lo-room)out.push(`the fat, carbs and protein add up to about ${Math.round(hi/10)*10} calories, not ${c}`)}
+  return out;
+}
+// Rows for the nutrition section: how much of a day one serving gives you.
+const day=x=>{const f=x.facts||{};if(x.category!=='Food')return[];return Object.entries(DAY).filter(([k])=>f[k]!=null).map(([k,[name,unit,dv,kind]])=>{const p=dv?Math.round(f[k]/dv*100):null;
+  const lv=k==='trans'?(f[k]>0?'bad':'good'):p==null||kind==='info'?'':kind==='up'?(p>=10?'good':''):p>=20?'bad':p>5?'mid':'good';return{k,name,unit,v:f[k],p,lv,kind}})};
+// Which score leads, from what the person said matters most.
+const lead=g=>(g||[]).find(k=>k==='clean'||k==='health')||'clean',main=(x,g)=>x.category==='Food'&&x.health!=null&&lead(g)==='health'?x.health:x.score;
 // Contaminants a label can't show. A heads-up only: it never changes the score.
 // [categories, words, how many of the first ingredients to check, note]
 const HEADS=[
@@ -369,5 +424,5 @@ function more(x,wants){
 const list=cat=>{const k=L[cat]||'O',w=k==='S'?'SF':k==='O'?'OCKF':k;return[...map.keys()].filter(n=>w.includes(n[0])).map(n=>n.slice(1))};
 // True when the name itself is in the rulebook, not just close to it.
 const exact=(cat,raw)=>{const s=String(raw),w=L[cat]||'O';return[s,s.replace(/\([^)]*\)/g,' ')].map(n=>norm(n).replace(PRE,'')).find(n=>(w==='O'?'OCKF':w==='S'?'SF':w).split('').some(k=>map.has(k+n)))||''};
-globalThis.LC={eu,fda,unrated,cut,exact,list,PRE,score,heads,more,NUT,find,norm,key,overall,size:new Set([...map.keys()].map(k=>k.slice(1))).size};
+globalThis.LC={odd,DAY,day,main,lead,health,eu,fda,unrated,cut,exact,list,PRE,score,heads,more,NUT,find,norm,key,overall,size:new Set([...map.keys()].map(k=>k.slice(1))).size};
 }

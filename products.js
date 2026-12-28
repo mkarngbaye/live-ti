@@ -35,7 +35,7 @@ globalThis.PRODUCTS = [
     category: "Food",
     organic: false,
     // per serving: grams, except sodium, iron, potassium, magnesium and vitc in mg, folate in mcg
-    facts: { sugar: 0, total: 19, sodium: 0, satfat: 0, protein: 1, carbs: 22, fiber: 1, calories: 90, iron: 0.8, potassium: 284, magnesium: 25, vitc: 25, folate: 14 },
+    facts: { sugar: 0, total: 19, sodium: 0, fat: 0, satfat: 0, trans: 0, chol: 0, protein: 1, carbs: 22, fiber: 1, calories: 90, iron: 0.8, potassium: 284, magnesium: 25, vitc: 25, folate: 14 },
     ingredients: "Pineapple; Cacao Fruit"
   },
   {
@@ -43,7 +43,7 @@ globalThis.PRODUCTS = [
     name: "Simple Mills Honey Cinnamon Sweet Thins",
     category: "Food",
     organic: false,
-    facts: { sugar: 7, total: 7, sodium: 100, satfat: 3.5, protein: 2, fiber: 1, calories: 140, iron: 0.8, potassium: 90, calcium: 30 },
+    facts: { sugar: 7, total: 7, sodium: 100, fat: 6, satfat: 3.5, trans: 0, chol: 0, protein: 2, fiber: 1, calories: 140, iron: 0.8, potassium: 90, calcium: 30 },
     from: "Whole Foods' product page",
     link: "https://www.wholefoodsmarket.com/grocery/product/simple-mills-honey-cinnamon-sweet-thins-b08qyb28zw",
     ingredients: "Watermelon Seed Flour; Cashew Flour; Sunflower Seed Flour; Flax; Tapioca Starch; Arrowroot; Coconut Sugar; Organic Coconut Oil; Honey; Honey Extract; Organic Cinnamon; Baking Soda; Rosemary Extract; Sea Salt; Cream of Tartar; Vanilla"
