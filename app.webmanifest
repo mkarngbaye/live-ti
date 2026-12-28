@@ -5,7 +5,7 @@
  "start_url": "./",
  "scope": "./",
  "display": "standalone",
- "background_color": "#eff6e4",
+ "background_color": "#e6ece7",
  "icons": [
   {
    "src": "sun-180.png",

@@ -29,7 +29,7 @@ Upload the changed files to the same repository with the same names. Your shelf 
 - `sw.js`, `app.webmanifest`, `sun-*.png`: home screen app and offline use
 - `ocr*.js`, `eng.traineddata.gz`: Tesseract label reader (Apache 2.0)
 - `zxing.js`: ZXing barcode reader (Apache 2.0)
-- `nunito.woff2`: Nunito font (SIL Open Font License)
+- `literata.woff2`, `hanken.woff2`, `schibsted.woff2`: Literata, Hanken Grotesk and Schibsted Grotesk fonts (SIL Open Font License)
 
 Product data: Open Food Facts and Open Beauty Facts, under the Open Database License.
 
