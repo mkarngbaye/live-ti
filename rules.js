@@ -187,6 +187,18 @@ dye|C|Fine|0.3|0.3|S|carmine;ci 75470|Red color made from insects. Safe for most
 fragrance|C|Fine|0.4|0.6|L|essential oil blend;natural fragrance;natural essential oils;natural essential oil blend|Natural scent. It can still bother sensitive skin.
 nail|C|Fine|0.3|0.8|L|butyl acetate;ethyl acetate;nitrocellulose;acetone|Nail polish solvent or film. Strong fumes, so use it with fresh air.
 conditioner|C|Fine|0.3|0.5|L|stearalkonium chloride|Softens hair. Can bother sensitive skin.
+basic|F|Fine|0|0||dry mustard;ground mustard;mustard flour;powdered mustard;chicory extract;koji;malt;barley malt flour;licorice;licorice root;licorice extract;hops;chamomile;chamomile flower;catalase;invertase;lipase;protease;bromelain;pepsin;cellulase;pectinase;lysozyme;egg white lysozyme;capsicum;oleoresin capsicum;celery seed oil;onion oil;garlic oil;garlic extract;ginger extract;basil oil;thyme oil;black pepper oil;nutmeg oil;star anise oil;mustard oil;yerba mate;mate leaves|Everyday kitchen ingredient.
+whole|F|Good|0|0|S|pimento;pimentos;pimiento;pimientos;carob flour;carob powder;carob|Real fruit, vegetable or bean.
+sugar|F|Fine|0|0.8|S|invert syrup;invert sugar syrup;hydrolyzed lactose|Added sugar.
+fiber|F|Fine|0|0.3|S|polydextrose;resistant starch;resistant corn starch;oat gum;arabinogalactan|Added fiber. A lot at once can cause gas.
+preservative|F|Watch|0.7|0.6|S|potassium sulfite;potassium bisulfite;ammonium sulfite|Sulfites. Fine for most people, but they can trigger asthma in some.
+preservative|F|Fine|0.1|0.7|L|sodium lactate and sodium diacetate;peracetic acid;dehydroacetic acid;propionic acid;sodium acetate;potassium acetate|Keeps food from spoiling. Considered safe at food levels.
+petroleum|F|Watch|0.6|1.2|L|mineral oil;white mineral oil;petrolatum;petroleum jelly;paraffin;paraffin wax;petroleum wax|Made from petroleum. Used as a coating or to stop sticking.
+seed oil|F|Fine|0|0.8|S|olestra|Fat substitute. It can cause stomach trouble and block some vitamins.
+protein|F|Fine|0|0.2||albumin;lactalbumin;corn gluten;corn gluten meal;l lysine;lysine;l leucine;leucine;l isoleucine;isoleucine;l valine;valine;glycine;l glutamine;glutamine;l cysteine;cysteine;l methionine;methionine|Protein or one of its building blocks.
+emulsifier|F|Fine|0|0.5|L|ester gum;glycerol ester of wood rosin;glycerol ester of rosin;glyceryl abietate;sucrose acetate isobutyrate;saib;sorbitan tristearate;sucrose fatty acid esters;sucroglycerides;quillaia extract;quillaja extract;yucca extract;yucca schidigera extract;ammonium alginate;calcium alginate;potassium alginate;propylene glycol alginate;calcium stearate|Keeps flavors or oils mixed in. Low concern in small amounts.
+preservative|F|Fine|0.1|0.7|L|lauric arginate;ethyl lauroyl arginate;sodium hexametaphosphate;polylysine;epsilon polylysine|Keeps food from spoiling. Considered safe at food levels.
+sweetener|F|Fine|0|0.3|L|thaumatin;neohesperidin;neohesperidin dihydrochalcone;tagatose;isomaltulose;brazzein|Low-calorie or plant-based sweetener.
 `;
 const EV={S:'Strong',L:'Limited',H:'Mostly hype'},L={Food:'F',Supplements:'S',Cosmetics:'C','Body care':'C',Cleaning:'K',Clothing:'W',Other:'O'},map=new Map();
 const norm=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\bno\.?\s*(?=\d)/g,'').replace(/\bcolou?r index\b/g,'ci').replace(/\bf\.?d\.?\s*&\s*c\.?\s*|\bd\s*&\s*c\s*/g,'').replace(/[^a-z0-9&]+/g,' ').trim();
@@ -205,6 +217,8 @@ function forms(raw){
 // Families, for names the list doesn't spell out.
 const BUG=/\b(lactobacillus|bifidobacterium|streptococcus|lactococcus|lacticaseibacillus|lactiplantibacillus|limosilactobacillus|leuconostoc|acidophilus|casei|paracasei|rhamnosus|plantarum|bulgaricus|bifidum|longum|reuteri|thermophilus|coagulans|subtilis)\b|\b(cultures|probiotics?)$/;
 const famF=n=>{
+  // "Yellow 5 aluminum lake" is just Yellow 5 in another form.
+  const lake=/^(.+?)( aluminum| calcium)? lake$/.exec(n);if(lake){const r=map.get('F'+lake[1])||(fdaTag([lake[1]])[0]==='='?map.get('F'+fdaTag([lake[1]]).slice(1)):null);if(r?.tag==='dye')return r}
   if(/\bcolou?r(ed)?\b/.test(n)&&/juice|beet|carrot|cabbage|turmeric|paprika|annatto|spirulina|radish|potato/.test(n)&&!/artificial/.test(n))return map.get('Fbeet juice');
   if(/ (flavor|flavors|flavoring|flavorings)$/.test(n))return map.get(/artificial/.test(n)?'Fartificial flavor':/natural|organic|smoke|extract/.test(n)?'Fnatural flavor':'Fflavor');
   if(/^sunflower and or |(canola|sunflower|safflower|soybean|corn) (and )?or .*\boil$/.test(n))return map.get('Fcanola oil');
@@ -221,14 +235,36 @@ const fam=(k,n)=>k==='F'&&famF(n)||famO(k,n);
 const famO=(k,n)=>/partially hydrogenated/.test(n)?map.get('Fpartially hydrogenated oil'):/paraben$/.test(n)?map.get('Cpropylparaben'):/phthalate$/.test(n)&&!/diethyl|naphthalate|terephthalate/.test(n)?map.get('Cdibutyl phthalate'):/perfluoro|polyfluoro/.test(n)?map.get('Cptfe'):
   k==='C'&&/ (leaf|flower|root|fruit|seed|bark|stem|herb) (extract|water|juice|powder)$/.test(n)?map.get('Caloe vera'):k!=='F'&&/ (seed|fruit|kernel|nut|germ) (oil|butter)$/.test(n)&&!/citrus|peel/.test(n)?map.get('Cjojoba oil'):k==='F'&&/^(red|yellow|blue|green) \d+( lake| aluminum lake)?$/.test(n)?map.get('Fred 40'):k==='C'&&/^(red|yellow|blue|green|orange|violet) \d+( lake| aluminum lake)?$/.test(n)?map.get('Cblue 1'):null;
 const key=(cat,n)=>(L[cat]||'O')+norm(cat==='Clothing'?bare(n):n);
+// ---------- US food rules (fda.js) ----------
+let fdm,fdu;const fdaLoad=()=>{if(fdm||!globalThis.FDA)return;fdm=new Map();fdu=new Map();
+  for(const k of['ban','exc','del'])for(const n of FDA[k].split(';'))fdm.set(n,k);
+  for(const l of FDA.same.split('\n')){const[h,v]=l.split('=');for(const n of v.split(';'))if(!fdm.has(n))fdm.set(n,'='+h)}
+  for(const[t,v]of Object.entries(FDA.known))for(const n of v.split(';'))fdu.set(n,t)};
+const fdaTag=f=>{fdaLoad();if(fdm)for(const n of f){const k=fdm.get(n);if(k)return k}return''};
+// On the FDA's list, but we haven't rated it. Gives what it's used for.
+const unrated=(cat,raw)=>{if(L[cat]!=='F')return'';fdaLoad();if(fdu)for(const n of forms(raw)){const t=fdu.get(n);if(t)return t}return''};
+const FDR={ban:()=>er('Avoid',5,5,"The FDA doesn't allow this in food."),exc:()=>er('Watch',2,2,'The FDA bans this in food, with a few exceptions.'),del:()=>er('Avoid',3,3,'The FDA took this color off its approved list for food.')};
+const fda=x=>x.category==='Food'?(x.list||[]).filter(n=>/^(ban|exc|del)$/.test(find('Food',n)?.tag==='eu'?fdaTag(forms(n)):'')).map(nice):[];
+// ---------- European cosmetics rules (eu.js) ----------
+let eum;const euMap=()=>{if(!eum&&globalThis.EU){eum=new Map();for(const[k,v]of Object.entries(EU))for(const n of v.split(';'))eum.set(n,k)}return eum};
+const euTag=f=>{const m=euMap();if(m)for(const n of f){const k=m.get(n);if(k)return k}return''};
+const er=(rating,s,c,why,tag='eu')=>({tag,rating,s,c,evidence:'',why});
+const EUR={B:()=>er('Avoid',4,3,'The EU bans this in cosmetics.'),H:()=>er('Avoid',2.5,2.5,'The EU bans this in hair dye.'),F:()=>er('Watch',1,1,'The EU bans this as a scent.'),D:()=>map.get('Cresorcinol'),A:()=>map.get('Climonene'),
+  S:()=>er('Fine',.3,.3,'Plant or scent oil. The EU sets purity limits, since old oils can bother skin.'),R:()=>er('Fine',.2,.2,'The EU allows this, but limits how much or where.')};
+// What Europe says about a body care or cosmetics product: names it bans, limits, or makes labels spell out.
+function eu(x){const o={ban:[],hair:[],lim:[],all:[]};if(L[x.category]!=='C')return o;
+  for(const n of x.list||[]){const k=euTag(forms(n)),t=nice(n);if(k==='B'||k==='F')o.ban.push(t);else if(k==='H')o.hair.push(t);else if(k==='R'||k==='D'||k==='S')o.lim.push(t);else if(k==='A')o.all.push(t)}return o}
 function find(cat,raw,learned){
   const k=L[cat]||'O';
   if(k==='W'){const n=norm(bare(raw)),y=n.replace(/^(certified|genuine|real|soft|100) /,'').replace(/ (fabric|fiber|fibre|fibers|yarn|finish|coating|treatment)$/,'');return map.get('W'+n)||map.get('W'+y)||learned?.get(key(cat,raw))||(/^organic /.test(y)&&map.get('W'+y.slice(8)))||null}
   const f=forms(raw);
   for(const w of k==='O'?'OCKF':k==='S'?'SF':k)for(const n of f){const r=map.get(w+n);if(r)return r}
   const t=learned?.get(key(cat,raw));if(t)return t;
+  if(k==='F'){const g=fdaTag(f);if(FDR[g])return FDR[g]();if(g){const r=map.get('F'+g.slice(1));if(r)return r}}
+  // A European ban beats our "plant extracts are fine" shortcut. Some plants are poisonous.
+  const e=k==='C'?euTag(f):'';if('BHFDA'.includes(e)&&e)return EUR[e]();
   for(const n of f){const r=fam(k==='S'?'F':k,n);if(r)return r}
-  return null;
+  return e?EUR[e]():null;
 }
 const cl=(v,a=0,b=10)=>Math.max(a,Math.min(b,v)),sum=(l,d)=>l.filter(x=>x>0).sort((a,b)=>b-a).reduce((t,v,i)=>t+v*d**i,0);
 const nice=n=>{n=String(n).trim();return n===n.toUpperCase()&&/[A-Z]{4}/.test(n)?n[0]+n.slice(1).toLowerCase().replace(/\bci (?=\d)/g,'CI ').replace(/\b(peg|edta|bht|bha|msg|ppg)\b/g,m=>m.toUpperCase()):n};
@@ -240,13 +276,15 @@ const SWEET=/sugar|syrup|honey|nectar|juice|cane|molasses|\bdate|glucose|fructos
 const cut=x=>x.category==='Food'&&(x.list||[]).length>0&&x.facts?.sugar>=2&&!x.list.some(n=>SWEET.test(n));
 // x: {name, category, list:[names], facts:{sugar,sodium,satfat}}
 function score(x,{learned,avoid='',organic=false}={}){
-  const food=x.category==='Food',supp=x.category==='Supplements',wear=x.category==='Clothing',certs=(x.certs||[]).join(' '),f=x.facts||{},has=(food||supp)&&['sugar','sodium','satfat'].some(k=>f[k]!=null),todo=[],items=[],lead=(x.list||[]).find(n=>find('Food',n)?.why!=='Just water.');let known=0;const seen=new Set();
+  const food=x.category==='Food',supp=x.category==='Supplements',wear=x.category==='Clothing',certs=(x.certs||[]).join(' '),f=x.facts||{},has=(food||supp)&&['sugar','sodium','satfat'].some(k=>f[k]!=null),todo=[],unr=[],items=[],lead=(x.list||[]).find(n=>find('Food',n)?.why!=='Just water.');let known=0;const seen=new Set();
   const terms=avoid.split(/[,\n]/).map(t=>norm(t).replace(/s$/,'')).filter(t=>t.length>2);
   const total=wear?(x.list||[]).reduce((t,n)=>t+(pct(n)||0),0):0,safe=/oeko|gots|bluesign/i.test(certs);
   for(const raw of x.list||[]){
     const n=norm(raw);if(!n||seen.has(n))continue;seen.add(n);
-    const r=find(x.category,raw,learned),name=nice(raw);if(!r)todo.push(String(raw));
+    const r=find(x.category,raw,learned),name=nice(raw);if(!r){const u=unrated(x.category,raw);if(u)unr.push(name+' ('+u.toLowerCase()+')');else todo.push(String(raw))}
     let rating=r?.rating||'Fine',why=r?.why||'',s=r?.s||0,c=r?.c||0;
+    // Banned in Europe can't be a "fine" here, even if our own rule was easy on it.
+    if(r&&r.tag!=='eu'&&L[x.category]==='C'&&euTag(forms(raw))==='B'){s=Math.max(s,1.5);c=Math.max(c,1.5);if(rating!=='Avoid')rating='Watch';why='The EU bans this in cosmetics. '+why}
     if(r?.tag==='sugar'&&!has)c*=2;
     // Sugar before anything else but water means the product is mostly sugar.
     if(food&&r?.tag==='sugar'&&raw===lead){c+=2;why='Sugar is the main ingredient.';rating='Watch'}
@@ -277,7 +315,9 @@ function score(x,{learned,avoid='',organic=false}={}){
   const level=x.seal===true||/gots/i.test(certs)?'certified':x.seal===false&&!org?'none':org?'some':names.length?'none':'unknown';
   const orgText={certified:'Certified organic',some:`${org} of ${names.length} ${wear?'materials':'ingredients'} organic, no seal seen`,none:'Not organic',unknown:"Can't tell if it's organic"}[level];
   if(organic&&food&&level==='none')items.push({name:'Not organic',rating:'Watch',why:'You eat strictly organic, so it loses a little here. It says nothing about safety.',evidence:'',s:0,c:1.5});
-  const safety=cl(Math.round(10-sum(items.map(i=>i.s),.85))),clean=cl(Math.round(10-sum(items.map(i=>i.c),.87))),sc=overall(safety,clean);
+  const safety=cl(Math.round(10-sum(items.map(i=>i.s),.85))),clean=cl(Math.round(10-sum(items.map(i=>i.c),.87))),banned=eu(x).ban.length>0,usban=food&&(x.list||[]).some(n=>fdaTag(forms(n))==='ban'&&find('Food',n)?.tag==='eu'),
+    // Something banned in Europe can't come out better than "now and then".
+    sc=usban?Math.min(3,overall(safety,clean)):banned?Math.min(5,overall(safety,clean)):overall(safety,clean);
   const w=i=>i.s*.4+i.c*.6,groups=new Map(),order={Avoid:0,Watch:1,Fine:2,Good:3};
   for(const i of items){if(i.rating==='Fine'&&w(i)<.25)continue;const k=i.rating+i.why,g=groups.get(k);if(g){g.name+=', '+i.name;g.w+=w(i)}else groups.set(k,{name:i.name,rating:i.rating,why:i.why,evidence:i.evidence,w:w(i),hit:i.hit})}
   const ingredients=[...groups.values()].sort((a,b)=>(b.hit?1:0)-(a.hit?1:0)||order[a.rating]-order[b.rating]||b.w-a.w).map(({name,rating,why,evidence})=>({name,rating,why,evidence}));
@@ -285,7 +325,7 @@ function score(x,{learned,avoid='',organic=false}={}){
   const d=and(drag),verdict=!known?'Nothing scored yet.':sc>=9&&supp?'Clean formula. Stick to the dose on the label.':sc>=9?'Good to use. Nothing here to worry about at normal use.':sc>=7?`Good for regular use.${d?` Small knocks for ${d}.`:''}`:sc>=4?`OK now and then.${d?` Held back by ${d}.`:''}`:sc>=2?`I'd find a better one.${d?` Mostly because of ${d}.`:''}`:`Skip it.${d?` Mostly because of ${d}.`:''}`;
   const meds=supp&&items.some(i=>i.tag==='herb'),all=(x.list||[]).map(norm),any=re=>x.category==='Cleaning'&&all.some(n=>re.test(n)),warning=any(/hypochlorite|bleach$|^chlorine/)&&!any(/^oxygen bleach/)?'Never mix with ammonia, vinegar, other acids or any other cleaner. It can make toxic gas.':any(/ammonia|ammonium hydroxide/)?'Never mix with bleach. It makes toxic gas.':any(/hydrochloric|sulfuric|hydrofluoric|hydrogen chloride|bifluoride/)?'Never mix with bleach. Use gloves, eye protection and fresh air.':any(/hydrogen peroxide/)?"Don't mix with vinegar or bleach.":meds?'If you take any medicine, ask a pharmacist before using this.':wear&&items.some(i=>i.tag==='finish'&&/formaldehyde/.test(i.why))?'Wash it before you wear it.':'';
   const bd=drag.filter(t=>t!=='not organic'),better=drag.length?`${bd.length<drag.length?'A certified organic one':'One'}${bd.length?' without ':''}${and(bd.map(t=>/^(added sugar|sodium|saturated fat)$/.test(t)?'high '+t.replace('added ',''):t))}.`:'';
-  return{...x,safety,clean,score:sc,ingredients,verdict,warning,better,todo,noFacts:food&&!has,blank:!known||cut(x)||todo.length*3>=(todo.length+known),short:cut(x),known,level,orgText,v:2};
+  return{...x,safety,clean,score:sc,ingredients,verdict,warning,better,todo,noFacts:food&&!has,blank:!known||cut(x)||(todo.length+unr.length)*3>=(todo.length+unr.length+known),unr,short:cut(x),known,level,orgText,v:2};
 }
 // Contaminants a label can't show. A heads-up only: it never changes the score.
 // [categories, words, how many of the first ingredients to check, note]
@@ -329,5 +369,5 @@ function more(x,wants){
 const list=cat=>{const k=L[cat]||'O',w=k==='S'?'SF':k==='O'?'OCKF':k;return[...map.keys()].filter(n=>w.includes(n[0])).map(n=>n.slice(1))};
 // True when the name itself is in the rulebook, not just close to it.
 const exact=(cat,raw)=>{const s=String(raw),w=L[cat]||'O';return[s,s.replace(/\([^)]*\)/g,' ')].map(n=>norm(n).replace(PRE,'')).find(n=>(w==='O'?'OCKF':w==='S'?'SF':w).split('').some(k=>map.has(k+n)))||''};
-globalThis.LC={cut,exact,list,PRE,score,heads,more,NUT,find,norm,key,overall,size:new Set([...map.keys()].map(k=>k.slice(1))).size};
+globalThis.LC={eu,fda,unrated,cut,exact,list,PRE,score,heads,more,NUT,find,norm,key,overall,size:new Set([...map.keys()].map(k=>k.slice(1))).size};
 }

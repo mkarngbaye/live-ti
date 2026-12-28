@@ -3,7 +3,9 @@
 {
 const norm=s=>LC.norm(s);
 // ---------- storage: one saved copy on this phone ----------
-const KEY='live-t1',load=()=>{try{return JSON.parse(localStorage.getItem(KEY))||{}}catch{return{}}};
+// One damaged save shouldn't break the app, so anything that doesn't look right is skipped.
+const good=([k,v])=>v&&typeof v==='object'&&!Array.isArray(v)&&(k.startsWith('prefs/')||v.id)&&(!k.startsWith('scans/')||(typeof v.name==='string'&&(v.list==null||(Array.isArray(v.list)&&v.list.every(n=>typeof n==='string')))))&&(!/^(groc|folders)\//.test(k)||typeof v.name==='string');
+const KEY='live-t1',load=()=>{try{const j=JSON.parse(localStorage.getItem(KEY));return j&&typeof j==='object'&&!Array.isArray(j)?Object.fromEntries(Object.entries(j).filter(good)):{}}catch{return{}}};
 let S=load();const subs=[];
 const write=n=>{localStorage.setItem(KEY,JSON.stringify(n));S=n;for(const[c,cb]of subs)cb(snap(c))};
 const snap=c=>({docs:Object.keys(S).filter(k=>k.startsWith(c+'/')).map(k=>({id:k.slice(c.length+1),data:()=>S[k]}))});
@@ -12,7 +14,7 @@ const db={collection:c=>({get:async()=>snap(c),onSnapshot:cb=>{subs.push([c,cb])
 // The USDA key stays out of backups.
 const backup=()=>JSON.stringify({app:'Live.T1',at:Date.now(),data:Object.fromEntries(Object.entries(S).filter(([k])=>k!=='prefs/usda'))});
 function restore(t){const b=JSON.parse(t);if(b?.app!=='Live.T1'||!b.data||typeof b.data!=='object')throw Error('not a backup');
-  const ok=Object.fromEntries(Object.entries(b.data).filter(([k,v])=>/^(scans|folders|feedback|prefs|groc)\/[\w-]+$/.test(k)&&v&&typeof v==='object'));write({...S,...ok});return Object.keys(ok).filter(k=>k.startsWith('scans/')).length}
+  const ok=Object.fromEntries(Object.entries(b.data).filter(([k,v])=>/^(scans|folders|feedback|prefs|groc)\/[\w-]+$/.test(k)&&good([k,v])));write({...S,...ok});return Object.keys(ok).filter(k=>k.startsWith('scans/')).length}
 
 // ---------- text to ingredients ----------
 const lev=(a,b,max)=>{if(Math.abs(a.length-b.length)>max)return 99;let p=Array.from({length:b.length+1},(_,i)=>i);
@@ -21,7 +23,7 @@ const cache={},all=cat=>cache[cat]||=LC.list(cat).filter(n=>n.length>4);
 const digits=s=>s.replace(/\D/g,'');
 // Fixes small misreads ("Phenoxyethano1") by matching the rulebook. Numbers must match exactly.
 function fix(cat,raw){
-  if(LC.find(cat,raw))return raw;
+  if(LC.find(cat,raw)||LC.unrated(cat,raw))return raw;
   const n=norm(raw.replace(/\([^)]*\)/g,' ')).replace(LC.PRE,''),letters=n.replace(/([a-z])[1|]|[1|]([a-z])/g,(m,a,b)=>a?a+'l':'l'+b).replace(/([a-z])0|0([a-z])/g,(m,a,b)=>a?a+'o':'o'+b);
   if(LC.find(cat,letters))return(/organic/i.test(raw)?'Organic ':'')+letters;
   const max=n.length>=18?3:n.length>=10?2:n.length>=6?1:0;if(!max)return raw;let best=null,bd=max+1,tie=false;
@@ -30,13 +32,13 @@ function fix(cat,raw){
 }
 // Two known ingredients run together because a comma was missed.
 function split(cat,raw){
-  if(LC.find(cat,raw))return[raw];const w=raw.replace(/[()]/g,' ').split(/\s+/).filter(Boolean);if(w.length<2||w.length>14)return[raw];
+  if(LC.find(cat,raw)||LC.unrated(cat,raw))return[raw];const w=raw.replace(/[()]/g,' ').split(/\s+/).filter(Boolean);if(w.length<2||w.length>14)return[raw];
   const memo={},go=i=>{if(i===w.length)return[];if(i&&i<w.length-1&&/^(and|&|with)$/i.test(w[i]))return go(i+1);if(i in memo)return memo[i];memo[i]=null;for(let j=w.length;j>i;j--){const p=w.slice(i,j).join(' ');if(norm(p).length>3&&LC.find(cat,p)){const r=go(j);if(r)return memo[i]=[p,...r]}}return null};
   return go(0)||[raw];
 }
 // Garbled line with real ingredients inside it: keep the parts we recognize.
 function salvage(cat,raw){
-  if(LC.find(cat,raw))return[raw];const w=raw.replace(/[()]/g,' ').split(/\s+/).filter(Boolean),hits=[],left=[];if(w.length<2)return[raw];
+  if(LC.find(cat,raw)||LC.unrated(cat,raw))return[raw];const w=raw.replace(/[()]/g,' ').split(/\s+/).filter(Boolean),hits=[],left=[];if(w.length<2)return[raw];
   for(let i=0;i<w.length;){let got=0;for(let j=Math.min(w.length,i+8);j>i&&!got;j--){const p=w.slice(i,j).join(' ');if(norm(p).length<6)continue;const f=fix(cat,p);if(LC.find(cat,f)){hits.push(f);got=j-i}}if(got)i+=got;else left.push(w[i++])}
   const rest=left.filter(x=>x.replace(/[^A-Za-z]/g,'').length>4);
   return hits.length>1||(hits.length&&!rest.length)?[...hits,...(rest.length?[rest.join(' ')]:[])]:[raw];
