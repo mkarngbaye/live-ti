@@ -96,10 +96,12 @@ function parse(text,cat,ocr){
 const certs=t=>[['USDA Organic',/usda organic|certified organic by/i],['GOTS',/\bgots\b|global organic textile/i],['OEKO-TEX',/oeko/i],['NSF',/\bnsf\b/i],['USP',/usp verified/i],['Informed Sport',/informed (sport|choice)/i],['COSMOS',/\bcosmos\b/i]].filter(([,r])=>r.test(t)).map(([n])=>n);
 function nutrition(t){
   t=t.replace(/\b(sugars?|protein|fiber|fat|carbohydrates?)(\d)/gi,'$1 $2').replace(/tota[il]\s*sugars?\s*(\d+)9\b(?!\s*m?g)/i,'Total Sugars $1g').replace(/\blg\b/g,'1g').replace(/(\s)[Oo](?=\s?m?c?g\b)/g,'$10').replace(/(\d)[Oo](?=\s?m?c?g\b)/g,'$10').replace(/(\d),(\d{3})/g,'$1$2');
+  // Letters that are really zeros: 14O, 1OOmg.
+  t=t.replace(/\b(\d+[Oo]+|[Oo])(?=(?:\s?m?c?g)?\b)/g,m=>m.replace(/[Oo]/g,'0')).replace(/\bincl\b\.?/gi,'Includes').replace(/includes\s+added sugars?\s*(\d+(?:\.\d+)?)\s*g/gi,'Includes $1g Added Sugars');
   const g=(re)=>{const m=re.exec(t);return m?+m[1]:null},f={};if(!/calories|sodium|total fat|daily value|amount per|supplement facts/i.test(t))return f;
   f.sugar=g(/includes\s*(\d+(?:\.\d+)?)\s*g?\s*(?:of\s*)?added/i)??g(/added sugars?\s*(\d+(?:\.\d+)?)\s*g/i);if(f.sugar==null&&g(/total sugars?\s*(\d+(?:\.\d+)?)\s*g/i)===0)f.sugar=0;
   f.sodium=g(/sodium\s*(\d+(?:\.\d+)?)\s*mg/i);const none=/not a significant source of([^.]*)/i.exec(t)?.[1]||'';f.satfat=g(/sat(?:urated|\.)?\s*fat\s*(\d+(?:\.\d+)?)\s*g/i);f.protein=g(/protein\s*(\d+(?:\.\d+)?)\s*g/i);f.carbs=g(/total carb[a-z.]*\s*(\d+(?:\.\d+)?)\s*g/i);f.fiber=g(/fiber\s*(\d+(?:\.\d+)?)\s*g/i);f.calories=g(/calories\s*(\d{1,4})\b/i);
-  f.total=g(/total sugars?\s*(\d+(?:\.\d+)?)\s*g/i);if(f.satfat==null&&(/saturated/i.test(none)||/total fat\s*0\s*g/i.test(t)))f.satfat=0;if(f.sodium==null&&/sodium/i.test(none))f.sodium=0;
+  f.total=g(/total sugars?\s*(\d+(?:\.\d+)?)\s*g/i);if(f.total==null&&/(^|total |[^d] )sugars?/i.test(none))f.total=0;if(f.sugar==null&&(/added sugar/i.test(none)||f.total===0))f.sugar=0;if(f.satfat==null&&(/saturated/i.test(none)||/total fat\s*0\s*g/i.test(t)))f.satfat=0;if(f.sodium==null&&/sodium/i.test(none))f.sodium=0;
   for(const[k,r,u]of[['iron','iron','mg'],['calcium','calcium','mg'],['potassium','potassium','mg'],['magnesium','magnesium','mg'],['zinc','zinc','mg'],['vitd','vitamin d3?','mcg'],['vitc','vitamin c','mg'],['b12','vitamin b-?12','mcg'],['folate','folate','mcg']])f[k]=g(new RegExp(`${r}\\s*(?:\\([^)]*\\)\\s*)?(\\d+(?:\\.\\d+)?)\\s*${u}\\b`,'i'));
   f.fat=g(/total fat\s*(\d+(?:\.\d+)?)\s*g/i);f.trans=g(/trans\s*fat\s*(\d+(?:\.\d+)?)\s*g/i);f.chol=g(/cholesterol\s*(?:less than\s*)?(\d+(?:\.\d+)?)\s*mg/i);
   if(f.trans==null&&(/trans/i.test(none)||f.fat===0))f.trans=0;if(f.chol==null&&/cholesterol/i.test(none))f.chol=0;
@@ -292,9 +294,12 @@ async function barcode(code){
 }
 const DBS=c=>skin(c)?['beauty']:c==='Food'?['food']:['food','beauty'];
 const find=(k,q,org,n,max)=>ask(`${HOST[k]}/cgi/search.pl?search_terms=${encodeURIComponent(q)}&search_simple=1&action=process&json=1&sort_by=unique_scans_n&page_size=${n}${org?'&tagtype_0=labels&tag_contains_0=contains&tag_0=organic':''}&fields=${FIELDS}`,max).then(j=>(j?.products||[]).map(p=>product(p,k)).filter(p=>p.name&&p.barcode));
+// Everyday foods: every word you typed has to start a word in the name. Closest name first.
+function fresh(q){const one=w=>w.replace(/(oes|ies|s)$/,m=>m==='ies'?'y':m==='oes'?'o':''),ws=norm(q).split(' ').filter(Boolean).map(one);if(!ws.length||ws.join('').length<3)return[];
+  return(globalThis.FRESH||[]).map(p=>{const n=norm(p.name).split(' ').map(one);return[p,ws.every(w=>n.some(x=>x.startsWith(w)))?(n[0]===ws[0]?0:5)+n.length:99]}).filter(x=>x[1]<99).sort((a,b)=>a[1]-b[1]).slice(0,4).map(x=>x[0])}
 async function search(q,cat){
   const words=norm(q).split(' ').filter(w=>w.length>2),own=(globalThis.PRODUCTS||[]).filter(p=>words.length&&words.filter(w=>norm(p.name).includes(w)).length>=Math.max(1,words.length*.6)).map(mine);
-  let err=null;const l=(await Promise.all(DBS(cat).map(k=>find(k,q,0,10).catch(e=>{err=e;return[]})))).flat();if(!skin(cat)){const u=await usearch(q).catch(e=>{err=e;return[]});l.push(...u.filter(p=>!l.some(o=>bare(o.barcode)===bare(p.barcode))));l.sort((a,b)=>(b.list.length?1:0)-(a.list.length?1:0))}l.unshift(...own);if(!l.length&&err)throw err;return l.filter((p,i)=>!OUT(p.category)&&l.findIndex(q=>q.barcode===p.barcode)===i);
+  let err=null;const l=(await Promise.all(DBS(cat).map(k=>find(k,q,0,10).catch(e=>{err=e;return[]})))).flat();if(!skin(cat)){const u=await usearch(q).catch(e=>{err=e;return[]});l.push(...u.filter(p=>!l.some(o=>bare(o.barcode)===bare(p.barcode))));l.sort((a,b)=>(b.list.length?1:0)-(a.list.length?1:0))}l.unshift(...(skin(cat)?[]:fresh(q)),...own);if(!l.length&&err)throw err;return l.filter((p,i)=>!OUT(p.category)&&(p.fresh||l.findIndex(q=>q.barcode===p.barcode)===i));
 }
 // Something to switch to, every time: organic first, then cleaner. "need" means the person wants organic.
 async function swaps(x,ctx,need){
