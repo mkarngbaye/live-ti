@@ -1,6 +1,6 @@
 # Live.T1
 
-Test 1 of Live: scan and rate food, supplements, cosmetics, cleaners and clothing. Free to run, no accounts or keys inside.
+Test 1 of Live: scan and rate food, body care and cosmetics. Free to run, no accounts or keys inside.
 
 ## Put it online (computer, one time)
 
@@ -24,12 +24,13 @@ Upload the changed files to the same repository with the same names. Your shelf 
 
 - `index.html`: the screens
 - `rules.js`: the ingredient rulebook and scoring
+- `products.js`: products added to Live by hand, with barcodes
 - `read.js`: label reading, barcode lookup, swaps and saving
-- `sw.js`, `app.webmanifest`, `icon-*.png`: home screen app and offline use
+- `sw.js`, `app.webmanifest`, `sun-*.png`: home screen app and offline use
 - `ocr*.js`, `eng.traineddata.gz`: Tesseract label reader (Apache 2.0)
 - `zxing.js`: ZXing barcode reader (Apache 2.0)
-- `archivo.woff2`: Archivo font (SIL Open Font License)
+- `nunito.woff2`: Nunito font (SIL Open Font License)
 
-Product data: Open Food Facts, Open Beauty Facts and Open Products Facts, under the Open Database License.
+Product data: Open Food Facts and Open Beauty Facts, under the Open Database License.
 
 Scores are a personal guide, not medical advice.

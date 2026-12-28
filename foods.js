@@ -168,6 +168,6 @@ Coffee, black|1 cup (237 g)|2,0,0,0,5,0,0,0,0.3,5,0,7,116,0,0,0,5,0
 Green tea|1 cup (245 g)|2,0,0,0,2,0,0,0,0.5,0,0,2,20,0,1,0,0,0
 Water|1 cup (237 g)|0,0,0,0,9,0,0,0,0,7,0,2,0,0,0,0,0,0
 `.trim().split('\n').map(l=>{const[name,per,n]=l.split('|'),v=n.split(','),facts={};KEYS.forEach((k,i)=>{if(v[i]!=='')facts[k]=+v[i]});
-  facts.trans??=0;facts.sugar=/^(Honey|Maple syrup)$/.test(name)?facts.total:0; // Honey and syrup count as added sugar.
+  facts.trans??=0;const g=/\((\d+) g\)/.exec(per);if(g)facts.serv=+g[1];facts.sugar=/^(Honey|Maple syrup)$/.test(name)?facts.total:0; // Honey and syrup count as added sugar.
   return{name,per,facts,category:'Food',list:[name.split(',')[0]],fresh:NO_SEAL.test(name)?2:1,own:true,barcode:'',cats:[],db:'',type:'',img:'',seal:null,certs:[],link:'',sources:[{title:'USDA FoodData Central',url:'https://fdc.nal.usda.gov/'}]}});
 }

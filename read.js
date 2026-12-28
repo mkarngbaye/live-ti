@@ -19,15 +19,17 @@ function restore(t){const b=JSON.parse(t);if(b?.app!=='Live.T1'||!b.data||typeof
 // ---------- text to ingredients ----------
 const lev=(a,b,max)=>{if(Math.abs(a.length-b.length)>max)return 99;let p=Array.from({length:b.length+1},(_,i)=>i);
   for(let i=1;i<=a.length;i++){const c=[i];let lo=i;for(let j=1;j<=b.length;j++){c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]!==b[j-1]));if(c[j]<lo)lo=c[j]}if(lo>max)return 99;p=c}return p[b.length]};
-const cache={},all=cat=>cache[cat]||=LC.list(cat).filter(n=>n.length>4);
 const digits=s=>s.replace(/\D/g,'');
+const cache={},all=cat=>cache[cat]||=LC.list(cat).filter(n=>n.length>4).map(n=>[n,digits(n)]);
 // Fixes small misreads ("Phenoxyethano1") by matching the rulebook. Numbers must match exactly.
-function fix(cat,raw){
+const fixed=new Map();function fix(cat,raw){const k=cat+raw;if(fixed.has(k))return fixed.get(k);const r=fix0(cat,raw);if(fixed.size>20000)fixed.clear();fixed.set(k,r);return r}
+function fix0(cat,raw){
   if(LC.find(cat,raw)||LC.unrated(cat,raw))return raw;
   const n=norm(raw.replace(/\([^)]*\)/g,' ')).replace(LC.PRE,''),letters=n.replace(/([a-z])[1|]|[1|]([a-z])/g,(m,a,b)=>a?a+'l':'l'+b).replace(/([a-z])0|0([a-z])/g,(m,a,b)=>a?a+'o':'o'+b);
   if(LC.find(cat,letters))return(/organic/i.test(raw)?'Organic ':'')+letters;
   const max=n.length>=18?3:n.length>=10?2:n.length>=6?1:0;if(!max)return raw;let best=null,bd=max+1,tie=false;
-  for(const c of all(cat)){for(const v of[n,letters]){if(digits(c)!==digits(v)||(n.length<8&&c[0]!==v[0]))continue;const d=lev(v,c,Math.min(max,bd));if(d<bd){bd=d;best=c;tie=false}else if(d===bd&&d<=max&&c!==best)tie=true}}
+  const tries=[...new Set([n,letters])].map(v=>[v,digits(v)]);
+  for(const[c,cd]of all(cat)){if(Math.abs(c.length-n.length)>max)continue;for(const[v,vd]of tries){if(cd!==vd||(n.length<8&&c[0]!==v[0]))continue;const d=lev(v,c,Math.min(max,bd));if(d<bd){bd=d;best=c;tie=false}else if(d===bd&&d<=max&&c!==best)tie=true}}
   return best&&!tie?(/organic/i.test(raw)?'Organic ':'')+best:raw;
 }
 // Two known ingredients run together because a comma was missed.
@@ -48,14 +50,27 @@ function parts(s){const out=[];let cur='';for(let i=0;i<s.length;i++){const ch=s
   if('([{'.includes(ch)){const e=close(s,i);if(e<0){cur+=' ';continue}cur+='('+s.slice(i+1,e)+')';i=e}
   else if(',;•·|:'.includes(ch)&&!(ch===','&&/\d/.test(s[i-1]||'')&&/\d/.test(s[i+1]||''))||(ch==='.'&&/^\s+[A-Z]/.test(s.slice(i+1))&&!/\b(no|st|vit|l|s|b)$/i.test(cur))){out.push(cur);cur=''}
   else cur+=ch}out.push(cur);return out.map(t=>t.trim()).filter(Boolean)}
+// A label typed with no commas: "TAPIOCA STARCH ARROWROOT COCONUT SUGAR". Pull out the longest names we know, in order.
+function runon(p){
+  const w=p.replace(/\((for|to) [^)]*\)|\*/gi,' ').replace(/[()]/g,' ').split(/\s+/).filter(Boolean),out=[];let un=[],lost=0,hits=0;if(w.length>160)return null;const push=()=>{if(un.length){out.push(un.join(' '));lost+=un.length;un=[]}};
+  for(let i=0;i<w.length;){let got=0;for(let k=Math.min(7,w.length-i);k>0&&!got;k--){const t=w.slice(i,i+k).join(' ');if(norm(t).length>2&&LC.exact('Food',t))got=k}
+    // "Flour" or "flavor" alone belongs to the word before it; "artificial" belongs to the word after it.
+    if(got===1&&i&&/^(flou?r|flavou?r(ing)?s?|oils?|extracts?|concentrates?|colou?r(ing)?s?|starch|powder|gum|juice|protein|syrup|sauce|solids|acid|blend|mix)[.,]?$/i.test(w[i])&&(un.length||out.length&&(!/ /.test(out.at(-1))||/^(artificial|natural) \S+$/i.test(out.at(-1))))){if(un.length)un.push(w[i]);else out.push(out.pop()+' '+w[i]);i++;continue}
+    if(got){const f=un.length&&un.every(x=>/^(artificial|natural|organic|dried|modified|refined|bleached|hydrogenated|partially)$/i.test(x))?un.splice(0).join(' ')+' ':'';push();out.push(f+w.slice(i,i+got).join(' '));hits++;i+=got}else if(/^(and|or|and\/or|&|with|contains|of|the|to|for|as|a)$/i.test(w[i])&&hits)return null;else un.push(w[i++])}
+  push();return hits>2&&lost<=w.length*.4?out:null}
+// Headings and filler words on food labels that aren't ingredients.
+const NOISE=/^((one or more of )?(the )?following( ingredients)?|each|(cookie |cake |pie |pizza |bread )?(filling|topping|toppings|crust|dough|sauce|coating|breading|batter|base|wrapper|cake|cookie|cone|wafer|bun|shell|spread|dressing|center|glaze|marinade|gravy|noodles?|tortilla|bread|dip|mix|seasoning blend|blend)|(cured|breaded|battered|coated|predusted|dusted|topped|filled|glazed|marinated|enriched|fortified|basted|colored|seasoned|battered and breaded|bacon cured|pork cured|beef cured|ham cured)( with| in)?( water)?|(breading |set |fried |cooked |par ?fried |pre ?fried |browned )+in vegetable oil|dehydrated|dried|organic|enriched|unbleached|unbromated|bleached|boneless|skinless|non gmo|gluten free|kosher|(to|for) (maintain|preserve|retain|protect|help|color|freshness|promote|prevent).*|contains .{0,12}(percent|or less).*|(contains )?(2|two|less than).{0,14}(or less|of).{0,24}|emulsifier|vegetable( source)?|vitamin|natural|artificial|ingredients not in.*|rainforest alliance certified|diluted with water.*|fair trade.*|trivial.*|dietarily insignificant.*|not a significant.*|percent daily.*|may also contain.*|(contains |containing )?up to a.*|a solution of water|solution|water and|rubbed with|minimum|granular|powder|solids|cooked|whole|white|including|vegan|dairy free|if seeded|ingredients may vary.*|sodium caseinate is not.*|phenylketonurics|(pre ?)?browned in.*|(fried|cooked|par ?fried) in .*(oil|fat).*|breading (is )?set in.*|cultured|nonfat|salad|organic ingredients?|processed with alkali|.*trivial amount.*)$/;
 function flat(cat,s,marks){return parts(s).flatMap(p=>{
   p=p.replace(/^\s*(and\/or|and|or)\s+/i,'').replace(/\b(contains?|less than|containing)?\s*(less than\s*)?(<\s*)?\d+(\.\d+)?\s*%\s*(or less\s*)?(of)?\s*(each of|the following)?\s*:?/gi,' ').replace(/\b(may contain|contains one or more of( the following)?|less than of|contains or less of)\s*(\+\/-)?\s*:?/gi,' ').replace(/^[\w ]{3,30}ingredients?\s*:/i,'').trim();
+  // No comma after the brackets: "FLOUR BLEND (CASHEW, FLAX) TAPIOCA STARCH ARROWROOT". Read the rest as its own list.
+  if(cat==='Food'){const o=p.indexOf('('),e=o<0?-1:close(p,o);if(e>0&&/[,;]/.test(p.slice(o,e))&&p.slice(e+1).trim().split(/\s+/).length>3)return[...flat(cat,p.slice(0,e+1),marks),...flat(cat,p.slice(e+1),marks)]}
   const m=/^([^(]*)\(([\s\S]*)\)\s*([^()]*)$/.exec(p);
   if(m&&/[,;]/.test(m[2])){const head=(m[1]+' '+m[3]).trim();if(cat!=='Food'&&LC.find(cat,head))return flat(cat,head,marks);const inner=flat(cat,m[2],marks);return inner.length?inner:[head]}
   const org=marks&&marks.some(k=>p.includes(k));p=p.replace(/[*†‡§^°~"“”]+/g,' ').replace(/^[^A-Za-z0-9(]+|[^A-Za-z0-9)]+$/g,'').replace(/\s+/g,' ').trim();
-  if(/^(made (of|from|with)|ingredients?|contains?|includ(es|ing))$/i.test(p))return[];
+  if(/^(made (of|from|with)|ingredients?|contains?|includ(es|ing))$/i.test(p)||(cat==='Food'&&NOISE.test(norm(p))))return[];
+  if(cat==='Food'&&p.split(' ').length>4&&!LC.exact(cat,p)){const g=runon(p);if(g)return g}
   if(p.replace(/[^A-Za-z]/g,'').length<3||p.length>110)return[];return[org&&!/organic/i.test(p)?'Organic '+p:p]})}
-const STOP=/\b(contains\s*:|contains\s+(milk|wheat|soy|eggs?|tree|peanuts?|fish|sesame|coconut)\b|allergen|allergy|may contain traces|manufactured|distributed|dist\.? by|made in|produced|packed (for|by)|directions|how to use|suggested use|warnings?\b|caution|keep out|net wt|nutrition facts|supplement facts|best (by|before)|store in|refrigerate|certified organic by|www\.|https?:|questions|\*+\s*(certified )?organic|©|recycle|do not mix|precautionary|first aid)/i;
+const STOP=/\b(contains\s*:|contains\s+(milk|wheat|soy|eggs?|tree|peanuts?|fish|sesame|coconut)\b|allergen|allergy|may contain traces|manufactured|distributed|dist\.? by|made in|produced|packed (for|by)|directions|how to use|suggested use|warnings?\b|caution|keep out|net wt|nutrition facts|supplement facts|best (by|before)|store in|refrigerate|certified organic by|www\.|https?:|questions|\*+\s*(certified )?organic(ally grown)?( ingredients?)?\s*($|[.;])|©|recycle|do not mix|precautionary|first aid)/i;
 const FIN=['water repellent','water resistant','waterproof','stain resistant','wrinkle free','wrinkle resistant','non iron','no iron','easy care','antimicrobial','anti odor','odor resistant','flame resistant','flame retardant','pfas free','pfc free'];
 // What kind of product it is: [name, category, words on the package].
 const TYPES=[
@@ -103,6 +118,7 @@ function nutrition(t){
   f.sodium=g(/sodium\s*(\d+(?:\.\d+)?)\s*mg/i);const none=/not a significant source of([^.]*)/i.exec(t)?.[1]||'';f.satfat=g(/sat(?:urated|\.)?\s*fat\s*(\d+(?:\.\d+)?)\s*g/i);f.protein=g(/protein\s*(\d+(?:\.\d+)?)\s*g/i);f.carbs=g(/total carb[a-z.]*\s*(\d+(?:\.\d+)?)\s*g/i);f.fiber=g(/fiber\s*(\d+(?:\.\d+)?)\s*g/i);f.calories=g(/calories\s*(\d{1,4})\b/i);
   f.total=g(/total sugars?\s*(\d+(?:\.\d+)?)\s*g/i);if(f.total==null&&/(^|total |[^d] )sugars?/i.test(none))f.total=0;if(f.sugar==null&&(/added sugar/i.test(none)||f.total===0))f.sugar=0;if(f.satfat==null&&(/saturated/i.test(none)||/total fat\s*0\s*g/i.test(t)))f.satfat=0;if(f.sodium==null&&/sodium/i.test(none))f.sodium=0;
   for(const[k,r,u]of[['iron','iron','mg'],['calcium','calcium','mg'],['potassium','potassium','mg'],['magnesium','magnesium','mg'],['zinc','zinc','mg'],['vitd','vitamin d3?','mcg'],['vitc','vitamin c','mg'],['b12','vitamin b-?12','mcg'],['folate','folate','mcg']])f[k]=g(new RegExp(`${r}\\s*(?:\\([^)]*\\)\\s*)?(\\d+(?:\\.\\d+)?)\\s*${u}\\b`,'i'));
+  f.serv=g(/serving size[^(]{0,40}\(\s*(\d+(?:\.\d+)?)\s*g\b/i)??g(/serving size\s*(\d+(?:\.\d+)?)\s*g\b/i);
   f.fat=g(/total fat\s*(\d+(?:\.\d+)?)\s*g/i);f.trans=g(/trans\s*fat\s*(\d+(?:\.\d+)?)\s*g/i);f.chol=g(/cholesterol\s*(?:less than\s*)?(\d+(?:\.\d+)?)\s*mg/i);
   if(f.trans==null&&(/trans/i.test(none)||f.fat===0))f.trans=0;if(f.chol==null&&/cholesterol/i.test(none))f.chol=0;
   return f;
@@ -228,12 +244,13 @@ async function ask(url,max=9){
   return j}
 const HOST={food:'https://world.openfoodfacts.org',beauty:'https://world.openbeautyfacts.org'},NAME={food:'Open Food Facts',beauty:'Open Beauty Facts'};
 const IMG=/^https:\/\/[a-z]+\.open(food|beauty)facts\.(org|net)\//;
-const FIELDS='code,product_name,product_name_en,brands,lang,ingredients_text,ingredients_text_en,nutriments,serving_quantity,labels_tags,categories_tags,countries_tags,image_front_small_url';
+const FIELDS='code,product_name,product_name_en,brands,lang,ingredients_text,ingredients_text_en,nutriments,serving_quantity,serving_quantity_unit,labels_tags,categories_tags,countries_tags,image_front_small_url';
 async function get(url){const a=new AbortController(),t=setTimeout(()=>a.abort(),15000);try{const r=await fetch(url,{signal:a.signal});if(r.status===404)return null;if(r.status===403||r.status===401)throw{code:'key'};if(r.status===429||r.status===503)throw{code:'slow'};if(!r.ok)throw{code:'down'};return await r.json()}catch(e){throw e?.code&&typeof e.code==='string'?e:{code:navigator.onLine===false?'offline':'down'}}finally{clearTimeout(t)}}
 function facts(p){
   const n=p.nutriments||{},q=+p.serving_quantity||0,v=(k,m=1)=>{let x=n[k+'_serving'];if(x==null||x==='')x=q&&n[k+'_100g']!=null?n[k+'_100g']*q/100:null;return x==null||!isFinite(x)?null:Math.round(x*m*10)/10};
   const f={sugar:v('added-sugars'),total:v('sugars'),sodium:v('sodium',1e3),satfat:v('saturated-fat'),fat:v('fat'),trans:v('trans-fat'),chol:v('cholesterol',1e3),protein:v('proteins'),carbs:v('carbohydrates'),calories:v('energy-kcal'),fiber:v('fiber'),iron:v('iron',1e3),calcium:v('calcium',1e3),potassium:v('potassium',1e3),magnesium:v('magnesium',1e3),zinc:v('zinc',1e3),vitd:v('vitamin-d',1e6),vitc:v('vitamin-c',1e3),b12:v('vitamin-b12',1e6),folate:v('vitamin-b9',1e6)??v('folates',1e6)};
   if(f.sugar==null&&v('sugars')===0)f.sugar=0;
+  if(q&&/^g/i.test(p.serving_quantity_unit||''))f.serv=q; // grams only, so drinks don't count as a small serving
   // Volunteers type these in, so throw out amounts that can't be right.
   for(const[k,[,,dv]]of Object.entries(LC.NUT))if(f[k]>dv*(k==='calories'||k==='carbs'||k==='protein'?1.5:30))f[k]=null;if(f.sodium>6000)f.sodium=null;return f;
 }
@@ -258,21 +275,108 @@ function ufacts(p){
   // Amounts come per 100 g or ml, so turn them into one serving.
   const f={},q=/^(g|grm|ml|mlt)$/i.test(p.servingSizeUnit||'')?+p.servingSize||0:0;if(!q)return f;
   for(const n of p.foodNutrients||[]){const no=n.nutrientNumber??n.number??n.nutrient?.number,v=n.value??n.amount;if(v==null)continue;const k=NUM[no];if(k)f[k]=Math.round(v*q/10)/10}
+  if(/^g/i.test(p.servingSizeUnit))f.serv=Math.round(q*10)/10;if(f.calories!=null)f.calories=Math.round(f.calories);
   if(f.sugar==null&&f.total===0)f.sugar=0;for(const[k,[,,dv]]of Object.entries(LC.NUT))if(f[k]>dv*30)f[k]=null;return f;
 }
+// USDA names repeat themselves: "Trader Joe's, Acacia Honey" or "Strawberry Greek Yogurt, Strawberry". Say it once.
+function tidyName(brand,d){const w=s=>norm(s).split(' ').filter(Boolean),bw=w(brand).join('');let t=d.split(/\s*,\s+/).filter(Boolean);
+  if(t.length>1&&bw&&w(t[0]).join('')===bw)t=[t[0]+' '+t[1],...t.slice(2)];
+  while(t.length>1){const last=w(t.at(-1)),rest=new Set(w(t.slice(0,-1).join(' ')));if(last.every(x=>rest.has(x)))t.pop();else break}
+  const n=t.join(', '),k=w(n).join('');return brand&&!k.includes(bw)&&!k.includes(bw.replace(/s$/,''))?brand+' '+n:n}
+const NOBRAND=/^(n\/?a|none|unbranded|not a branded item|no brand)\b[\s,]*/i;
 function uproduct(p){
-  const brand=title(p.brandName||p.brandOwner).replace(/,? (Inc|Llc|Co|Corp|Company|Ltd)\b\.?.*$/i,''),d=title(p.description),name=brand&&!norm(d).includes(norm(brand))?brand+' '+d:d;
+  const brand=title(p.brandName||p.brandOwner).replace(NOBRAND,'').replace(/,? (Inc|Llc|Co|Corp|Company|Ltd)\b\.?.*$/i,''),d=title(p.description),name=tidyName(brand,d);
   const r=p.ingredients?parse('Ingredients: '+p.ingredients,'Food'):{list:[]},supp=/supplement|vitamin/i.test(p.foodCategory||p.brandedFoodCategory||'')&&!/protein/i.test(d);
   return{name,category:supp?'Supplements':'Food',list:r.list,facts:ufacts(p),seal:false,certs:[],barcode:String(p.gtinUpc||''),cats:[],db:'',type:type(d,'Food')||type(p.foodCategory||'','Food'),img:'',foreign:false,sources:p.fdcId?[{title:'USDA FoodData Central',url:'https://fdc.nal.usda.gov/food-details/'+encodeURIComponent(p.fdcId)+'/nutrients'}]:[]};
 }
+// ---------- the USDA list that ships with Live ----------
+// usda-1.bin and up hold hundreds of small zipped pieces. The index says which piece has what, so a scan only loads one piece (about 25 KB).
+let uidx;const uindex=()=>uidx||=get(here('usda-index.json')).then(j=>{if(!j?.v)throw{code:'down'};return j}).catch(e=>{uidx=null;throw e});
+const pieces=new Map();
+function piece(o,at,len){ // o: which file, at: where it starts, len: how long
+  const id=o+':'+at;if(pieces.has(id))return pieces.get(id);
+  const p=(async()=>{const a=new AbortController(),t=setTimeout(()=>a.abort(),15000);try{const r=await fetch(here(`usda-${o}.bin`),{headers:{Range:`bytes=${at}-${at+len-1}`},signal:a.signal});if(r.status!==206){a.abort();throw{code:'down'}}
+    return await new Response(new Blob([await r.arrayBuffer()]).stream().pipeThrough(new DecompressionStream('gzip'))).text()}catch(e){throw e?.code&&typeof e.code==='string'?e:{code:navigator.onLine===false?'offline':'down'}}finally{clearTimeout(t)}})();
+  pieces.set(id,p);p.catch(()=>pieces.delete(id));if(pieces.size>160)pieces.delete(pieces.keys().next().value);return p}
+// Last piece whose first entry comes at or before what we want.
+const seek=(l,ok)=>{let a=0,b=l.length-1,r=-1;while(a<=b){const m=(a+b)>>1;if(ok(l[m])){r=m;a=m+1}else b=m-1}return r};
+// One line of the list, turned back into what the USDA would have sent.
+function uline(l,j){const[g,id,brand,d,cat,ing,q,u,day,nut]=l.split('\t'),n=nut.split(',');
+  const p=uproduct({gtinUpc:g.padStart(12,'0'),fdcId:id,brandName:brand,description:d,foodCategory:j.cats[+cat],ingredients:ing,servingSize:+q||0,servingSizeUnit:u,foodNutrients:j.nums.map((k,i)=>({nutrientNumber:k,value:n[i]===''||n[i]==null?null:+n[i]}))});
+  if(p.sources[0])p.sources[0].title+=`, label from ${day}`;return p}
+async function ufile(code){const b=bare(code);if(b.length<6||b.length>13)return null;const j=await uindex(),k=+b,i=seek(j.bar,x=>x[3]<=k);if(i<0)return null;const t=await piece(...j.bar[i]),m=t.split('\n').find(l=>l.startsWith(b+'\t'));return m?uline(m,j):null}
+// Words people type, matched to names. Comes back in order: products kept most up to date first.
+const stem=w=>w.length>3?w.replace(/ies$/,'y').replace(/([^s])s$/,'$1'):w,uwords=s=>[...new Set(norm(s).split(' ').map(stem).filter(w=>w.length>1))];
+// ---------- names while you type ----------
+let brandl;const brands=j=>brandl||=(j.brand?piece(...j.brand).then(t=>t.split('\n').map(l=>{const[n,c]=l.split('\t');return{n,c:+c,k:norm(n)}})):Promise.resolve([])).catch(e=>{brandl=null;throw e});
+// Brands first, then products. The last word can be half typed.
+async function hint(q,alive=()=>true){
+  const t=norm(q);if(t.length<2)return{brands:[],items:[]};const j=await uindex(),[B,V]=await Promise.all([brands(j),words(j)]),flat=t.replace(/ s\b/g,'s').replace(/ /g,''),fk=b=>b.f??=b.k.replace(/ /g,'');
+  let b=B.filter(x=>fk(x).startsWith(flat)),rest=b.length<3&&t.length>2?B.filter(x=>x.k.includes(' '+t)):[];b=[...b,...rest].slice(0,3);
+  if(/^(coke|coca ?cola)$/.test(t))b=[...B.filter(x=>fk(x)==='cocacola'),...b.filter(x=>fk(x)!=='cocacola')].slice(0,3);
+  const out={brands:b.map(x=>({name:x.n,count:x.c})),items:[]};if(!alive()||t.length<3)return out;
+  let ws=t.split(' ').filter(w=>w.length>1);const last=ws.pop();if(!last)return out;ws=ws.filter(w=>!SMALL.has(w));
+  const pre=[...V].filter(([v])=>v.startsWith(stem(last))||v.startsWith(last)).sort((a,b)=>b[1]-a[1]).slice(0,8).map(x=>x[0]),sets=await Promise.all([...ws.map(w=>ids(j,w)),Promise.all((pre.length?pre:[last]).map(v=>ids(j,v))).then(l=>new Set(l.flatMap(s=>[...s])))]);if(!alive())return out;
+  const top=meet(sets).sort((a,b)=>a-b).slice(0,14);
+  // Nothing spelled that way: the closest brand name, or else the closest products.
+  if(!top.length&&!b.length&&flat.length>4){const max=flat.length>9?3:flat.length>6?2:1,d=x=>{const k=fk(x);let m=9;for(const n of[-1,0,1])m=Math.min(m,lev(k.slice(0,flat.length+n),flat,max));return m};
+    const c=B.filter(x=>x.k[0]===t[0]&&Math.abs(fk(x).length-flat.length)<4).map(x=>[d(x),x]).filter(x=>x[0]<=max).sort((a,b)=>a[0]-b[0]||b[1].c-a[1].c).slice(0,2);
+    if(c.length){out.brands=c.filter(x=>x[0]===c[0][0]).map(x=>({name:x[1].n,count:x[1].c}));return out}
+    const l=await ufind(q);out.items=l.slice(0,5);return out}
+  const names=new Map();await Promise.all([...new Set(top.map(i=>Math.floor(i/j.per)))].map(async k=>names.set(k,(await piece(...j.name[k])).split('\n'))));const seen=new Set();
+  out.items=top.map((i,o)=>{const l=names.get(Math.floor(i/j.per))?.[i%j.per];if(!l)return null;const p=lazy(l),k=norm(p.name);if(seen.has(k))return null;seen.add(k);return{p,x:(k.replace(/ /g,'').startsWith(flat)?0:20)+o}}).filter(Boolean).sort((a,b)=>a.x-b.x);
+  // When it's a brand, stick to that brand.
+  const own=out.items.filter(x=>x.x<20);if(b.length&&own.length)out.items=own;else if(b.some(x=>fk(x)===flat))out.items=[];out.items=out.items.slice(0,6).map(x=>x.p);return out}
+// A line from the name list, before the full label is looked up.
+const lazy=l=>{const[g,nm,c,ty]=l.split('\t');return{name:nm.replace(NOBRAND,''),barcode:g.padStart(12,'0'),list:Array(+c).fill(''),lazy:true,category:'Food',img:'',type:ty||'',us:2,sources:[]}};
+// What people call things, and small words that don't matter.
+const NICK={coke:'coca cola',oj:'orange juice',pb:'peanut butter',pbj:'peanut butter jelly',evoo:'extra virgin olive oil',acv:'apple cider vinegar',mtn:'mountain',bbq:'barbecue'},SMALL=new Set(['and','the','of','with','for','in','by','a']);
+let vocab;const words=j=>vocab||=(j.vocab?piece(...j.vocab).then(t=>new Map(t.split('\n').map(l=>{const i=l.lastIndexOf(' ');return[l.slice(0,i),+l.slice(i+1)]}))):Promise.resolve(new Map())).catch(e=>{vocab=null;throw e});
+// Every product id that has this word. "annies" also tries "annie", since the box says Annie's.
+async function ids(j,w){const un=l=>{let s=0;return l.split('\t')[1].split(',').map(d=>s+=parseInt(d,36))},out=new Set();
+  for(const v of new Set([stem(w),w,w.replace(/s$/,'')])){if(v.length<2)continue;const i=seek(j.word,x=>x[3]<=v);if(i<0)continue;const h=(await piece(...j.word[i])).split('\n').find(l=>l.startsWith(v+'\t'));if(h)for(const x of un(h))out.add(x)}
+  return out}
+async function starts(j,w){const i=seek(j.word,x=>x[3]<=w);if(i<0||w.length<4)return new Set();const o=new Set();for(const l of (await piece(...j.word[i])).split('\n').filter(l=>l.startsWith(w)).slice(0,40)){let s=0;for(const d of l.split('\t')[1].split(','))o.add(s+=parseInt(d,36))}return o}
+// Closest real words to a misspelled one: "cherios" to "cheerio".
+function near(V,w,k){const n=stem(w),max=w.length>=7?2:w.length>=4?1:0;if(!max)return[];const o=[];for(const[v,c]of V){if(Math.abs(v.length-n.length)>max||v[0]!==n[0]||/\d/.test(v))continue;const d=lev(n,v,max);if(d<=max)o.push([v,d,c])}
+  o.sort((a,b)=>a[1]-b[1]||b[2]-a[2]);return(k>3?o:o.filter(x=>x[1]===o[0]?.[1])).slice(0,k).map(x=>x[0])}
+const meet=l=>{l=[...l].sort((a,b)=>a.size-b.size);return[...(l[0]||[])].filter(x=>l.every(s=>s.has(x)))};
+// Finds everything that matches, best kept products first. The list comes back 60 at a time: call .next() for more.
+async function ufind(q){
+  const j=await uindex();const t=norm(q).replace(/\b([a-z]) and ([a-z]{1,2})\b/g,'$1&$2');
+  let ws=[...new Set(t.split(' ').filter(w=>w.length>1))];if(ws.some(w=>!SMALL.has(w)))ws=ws.filter(w=>!SMALL.has(w));const none=Object.assign([],{next:null});if(!ws.length)return none;
+  const sets=await Promise.all(ws.map(async w=>{const o=await ids(j,w);if(NICK[w])for(const x of meet(await Promise.all(NICK[w].split(' ').map(v=>ids(j,v)))))o.add(x);return o}));let guess=false,found=sets.every(s=>s.size)?meet(sets).sort((a,b)=>a-b):[];
+  if(found.length<12){ // Not much there. Try it run together, split apart, half typed, or misspelled.
+    const V=await words(j),more=new Set(found),add=async l=>{const s=await Promise.all(l.map(w=>typeof w==='string'?ids(j,w):w));if(s.length&&s.every(x=>x.size))for(const x of meet(s).sort((a,b)=>a-b))more.add(x)},has=w=>V.has(stem(w))||V.has(w)||V.has(w.replace(/s$/,''));
+    for(let i=0;i<ws.length-1;i++)if(has(ws[i]+ws[i+1]))await add([...ws.slice(0,i),ws[i]+ws[i+1],...ws.slice(i+2)]);
+    for(let i=0;i<ws.length;i++){const w=ws[i];if(w.length<5)continue;let b=null;for(let k=2;k<=w.length-2;k++){const x=w.slice(0,k),y=w.slice(k),c=v=>Math.max(V.get(v)||0,V.get(stem(v))||0),m=Math.min(c(x),c(y));if(m>5&&(!b||m>b[2]))b=[x,y,m]}if(b){const s=meet([await ids(j,b[0]),await ids(j,b[1])]);if(s.length)await add([...ws.slice(0,i),new Set(s),...ws.slice(i+1)])}}
+    if(!more.size&&!sets.at(-1).size){const s=await starts(j,ws.at(-1));if(s.size)await add([...ws.slice(0,-1),s])}
+    // A rare word is often a typo that's also in somebody's product name, so check those too.
+    if(more.size<3&&sets.some(x=>x.size<30)||!more.size){const fixedUp=await Promise.all(ws.map(async(w,i)=>{if(sets[i].size>=30&&ws.length>1&&more.size)return sets[i];const o=new Set(sets[i]);if(sets[i].size<400||!more.size)for(const v of near(V,w,ws.length>1?8:3))for(const x of await ids(j,v))o.add(x);return o.size?o:w.length>=6?starts(j,w.slice(0,5)):o}));guess=true;await add(fixedUp);
+      // Still nothing: let one word be wrong.
+      if(!more.size&&ws.length>2)for(let i=0;i<ws.length;i++)await add(fixedUp.filter((x,k)=>k!==i))}
+    // One odd word shouldn't sink the whole search: leave out words nobody uses.
+    if(!more.size&&ws.length>1){const known=sets.filter(s=>s.size);if(known.length&&known.length<ws.length)await add(known)}
+    found=[...more]}
+  const want=norm(q),seen=new Set();let at=0;
+  const page=async()=>{const n=guess&&!at?180:60,top=found.slice(at,at+n);at+=n;const names=new Map();await Promise.all([...new Set(top.map(i=>Math.floor(i/j.per)))].map(async k=>names.set(k,(await piece(...j.name[k])).split('\n'))));const out=[];
+    top.forEach((i,o)=>{const l=names.get(Math.floor(i/j.per))?.[i%j.per];if(!l)return;const p=lazy(l),name=p.name,k=norm(name);if(seen.has(k))return;seen.add(k);
+      out.push({p,x:k===want?-99:(guess&&lev(k.slice(0,want.length+1),want,3)<=3?-20:0)+(k.startsWith(ws[0].replace(/s$/,''))?0:4)+Math.max(0,uwords(name).length-ws.length),o})});
+    const l=out.sort((a,b)=>a.x-b.x||a.o-b.o).map(o=>o.p);l.next=at<found.length?page:null;return l};
+  return page()}
+// Hand-off for "organic and cleaner picks": the best of each kind, worked out ahead of time.
+async function upicks(q){const j=await uindex(),e=j.pick[q];if(!e)return[];return(await piece(...e)).split('\n').map(l=>uline(l,j))}
 async function ubarcode(code){
-  if(!ukey())return null;const b=bare(code),forms=[...new Set([12,13,14].map(n=>b.padStart(n,'0')))].filter(x=>x.length>=b.length);
+  if(ukey())try{const r=await uapi(code);if(r)return r}catch(e){if(e.code==='offline')throw e}
+  return ufile(code)}
+async function uapi(code){
+  const b=bare(code),forms=[...new Set([12,13,14].map(n=>b.padStart(n,'0')))].filter(x=>x.length>=b.length);
   const j=await uget('/foods/search',`&query=${encodeURIComponent(forms.join(' '))}&dataType=Branded&pageSize=25`),day=p=>Date.parse(p.publishedDate||p.publicationDate||0)||0;
   const hit=(j?.foods||[]).filter(p=>bare(p.gtinUpc)===b).sort((a,c)=>(c.ingredients?1:0)-(a.ingredients?1:0)||day(c)-day(a))[0];if(!hit)return null;
   if(!hit.servingSize)try{Object.assign(hit,Object.fromEntries(Object.entries(await uget('/food/'+encodeURIComponent(hit.fdcId))||{}).filter(([k])=>/^serving|^foodNutrients$/.test(k))))}catch{}
   return uproduct(hit);
 }
-const usearch=async(q,n=10)=>{if(!ukey())return[];const j=await uget('/foods/search',`&query=${encodeURIComponent(q.split(/\s+/).map(w=>'+'+w.replace(/[^\w'-]/g,'')).filter(w=>w.length>1).join(' '))}&dataType=Branded&pageSize=${n}`),seen=new Set();
+const usearch2=async(q,n)=>{const j=await uget('/foods/search',`&query=${encodeURIComponent(q.split(/\s+/).map(w=>'+'+w.replace(/[^\w'-]/g,'')).filter(w=>w.length>1).join(' '))}&dataType=Branded&pageSize=${n}`),seen=new Set();
   return(j?.foods||[]).filter(p=>p.gtinUpc&&!seen.has(bare(p.gtinUpc))&&seen.add(bare(p.gtinUpc))).map(uproduct).filter(p=>p.name)};
 // Tries a key before saving it.
 async function usdaKey(key){const j=await uget('/foods/search','&query=oats&dataType=Branded&pageSize=1',key);if(!Array.isArray(j?.foods))throw{code:'down'};await db.doc('prefs/usda').set({key})}
@@ -284,8 +388,9 @@ async function barcode(code){
     const j=await Promise.race([get(`${HOST[k]}/api/v2/product/${code}.json?fields=code,image_front_small_url`).catch(()=>null),new Promise(r=>setTimeout(r,2500))]),i=j?.product?.image_front_small_url||'';return{...m,img:IMG.test(i)?i:''}}
   const q=`/api/v2/product/${code}.json?fields=${FIELDS}`;let half=null,err=null,ok=0;
   let u=null,uerr=null;const up=ubarcode(code).then(r=>u=r,e=>{uerr=e});
-  const got=await Promise.all(Object.keys(HOST).map(async k=>{try{const j=await get(HOST[k]+q);ok++;return j?.product&&j.status!==0?product(j.product,k):null}catch(e){err=e;return null}}));
-  await up;
+  // The free lists can be slow. Once the USDA list has it, give them three more seconds for the picture and seal, then move on.
+  const got=Object.keys(HOST).map(()=>null),all=Promise.all(Object.keys(HOST).map(async(k,i)=>{try{const j=await get(HOST[k]+q);ok++;got[i]=j?.product&&j.status!==0?product(j.product,k):null}catch(e){err=e}}));
+  await up;await(u?.list.length?Promise.race([all,new Promise(r=>setTimeout(r,3000))]):all);
   // USDA first for ingredients. The free database adds the picture, organic seal and swaps.
   if(u?.list.length){const o=got.find(r=>r&&r.db==='food');
     // Unless the USDA list is cut short and the free one isn't.
@@ -302,9 +407,9 @@ const find=(k,q,org,n,max)=>ask(`${HOST[k]}/cgi/search.pl?search_terms=${encodeU
 function fresh(q){const one=w=>w.replace(/(oes|ies|s)$/,m=>m==='ies'?'y':m==='oes'?'o':''),ws=norm(q).split(' ').filter(Boolean).map(one);if(!ws.length||ws.join('').length<3)return[];
   return(globalThis.FRESH||[]).map(p=>{const n=norm(p.name).split(' ').map(one);return[p,ws.every(w=>n.some(x=>x.startsWith(w)))?(n[0]===ws[0]?0:5)+n.length:99]}).filter(x=>x[1]<99).sort((a,b)=>a[1]-b[1]).slice(0,4).map(x=>x[0])}
 async function search(q,cat){
-  const words=norm(q).split(' ').filter(w=>w.length>2),own=(globalThis.PRODUCTS||[]).filter(p=>words.length&&words.filter(w=>norm(p.name).includes(w)).length>=Math.max(1,words.length*.6)).map(mine);
-  let err=null;const l=(await Promise.all(DBS(cat).map(k=>find(k,q,0,10).catch(e=>{err=e;return[]})))).flat();if(!skin(cat)){const u=await usearch(q).catch(e=>{err=e;return[]});l.push(...u.filter(p=>!l.some(o=>bare(o.barcode)===bare(p.barcode))));}l.sort((a,b)=>(b.list.length?1:0)-(a.list.length?1:0)||(b.us??2)-(a.us??2));l.unshift(...(skin(cat)?[]:fresh(q)),...own);if(!l.length&&err)throw err;const r=l.filter((p,i)=>!OUT(p.category)&&(p.fresh||l.findIndex(q=>q.barcode===p.barcode)===i));
-  r.miss=err?.code||'';return r; // miss: part of the search didn't answer, so there could be more.
+  const words=norm(q).split(' ').filter(w=>w.length>2),own=(globalThis.PRODUCTS||[]).filter(p=>words.length&&words.filter(w=>norm(p.name).includes(w)).length>=Math.max(1,words.length*.6)&&(cat==='Auto'||!cat||skin(cat)===skin(p.category))).map(mine);
+  let err=null,more=null;const l=(await Promise.all(DBS(cat).map(k=>find(k,q,0,10).catch(e=>{err=e;return[]})))).flat();if(!skin(cat)){const u=await ufind(q).catch(e=>{err=e;return[]});more=u.next;l.push(...u.filter(p=>!l.some(o=>bare(o.barcode)===bare(p.barcode))));if(ukey())for(const p of await usearch2(q,10).catch(()=>[]))if(!l.some(o=>bare(o.barcode)===bare(p.barcode)))l.push(p);}l.sort((a,b)=>(b.list.length?1:0)-(a.list.length?1:0)||(b.us??2)-(a.us??2));l.unshift(...(skin(cat)?[]:fresh(q)),...own);if(!l.length&&err)throw err;const r=l.filter((p,i)=>!OUT(p.category)&&(p.fresh||l.findIndex(q=>bare(q.barcode)===bare(p.barcode))===i));
+  r.miss=err?.code||'';r.next=more;return r; // miss: part of the search didn't answer, so there could be more.
 }
 // Something to switch to, every time: organic first, then cleaner. "need" means the person wants organic.
 async function swaps(x,ctx,need){
@@ -318,8 +423,9 @@ async function swaps(x,ctx,need){
   const own=(globalThis.PRODUCTS||[]).map(mine).filter(p=>q&&p.type===q);if(need)take(own,'org');else take(own,'better');
   const tries=[],got=[],same=l=>l.filter(p=>p.type===q);
   for(const org of need?[1,0]:[0]){
-    // USDA first: it allows far more searches.
-    if(q&&x.category==='Food'&&ukey())tries.push([org,()=>usearch((org?'organic ':'')+q,50).then(same)]);
+    // Our own USDA picks first: no limits. Then the live USDA list, if there's a key.
+    if(q&&x.category==='Food')tries.push([org,()=>upicks(q)]);
+    if(q&&x.category==='Food'&&ukey())tries.push([org,()=>usearch2((org?'organic ':'')+q,50).then(same)]);
     if(tag&&x.db)tries.push([org,()=>ask(`${HOST[x.db]}/api/v2/search?categories_tags=${encodeURIComponent(tag)}${x.db==='food'?'&countries_tags=en:united-states':''}${org?'&labels_tags=en:organic':''}&sort_by=unique_scans_n&page_size=50&fields=${FIELDS}`,7).then(j=>(j?.products||[]).map(p=>product(p,x.db)))]);
     if(q)tries.push([org,()=>find(DBS(x.category)[0],q,org+2,50,7)])}
   for(const[org,f]of tries){if(out.length>=3)break;try{const l=await f();ok++;spare.push(...l);got.push([l,org?'org':'better']);take(l,org?'org':'better')}catch(e){err=e;if(e.code==='offline')break}}
@@ -335,6 +441,6 @@ async function swaps(x,ctx,need){
     const o=product(p,'food');out[i]={...s,img:o.img};if(o.seal&&!s.seal)out[i]={...LC.score({...s,img:o.img,seal:true},ctx),pick:'Organic'}}catch{}}));
   const rank=s=>s.pick==='Organic'?2:s.pick==='Organic ingredients'?1:0;return out.sort((a,b)=>rank(b)-rank(a)||pt(b)-pt(a)||b.score-a.score);
 }
-globalThis.RD={findBars,look,nutrition,usdaKey,ukey,db,backup,restore,parse,photo,barcode,search,swaps,tag,front,type,sort,skin,OUT,TYPES,IMG};
+globalThis.RD={hint,fresh,uindex,uproduct,uwords,ufile,ufind,upicks,findBars,look,nutrition,usdaKey,ukey,db,backup,restore,parse,photo,barcode,search,swaps,tag,front,type,sort,skin,OUT,TYPES,IMG};
 if(typeof navigator!=='undefined')navigator.storage?.persist?.().catch?.(()=>{});
 }
