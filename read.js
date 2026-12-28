@@ -228,7 +228,7 @@ async function ask(url,max=9){
   return j}
 const HOST={food:'https://world.openfoodfacts.org',beauty:'https://world.openbeautyfacts.org'},NAME={food:'Open Food Facts',beauty:'Open Beauty Facts'};
 const IMG=/^https:\/\/[a-z]+\.open(food|beauty)facts\.(org|net)\//;
-const FIELDS='code,product_name,product_name_en,brands,lang,ingredients_text,ingredients_text_en,nutriments,serving_quantity,labels_tags,categories_tags,image_front_small_url';
+const FIELDS='code,product_name,product_name_en,brands,lang,ingredients_text,ingredients_text_en,nutriments,serving_quantity,labels_tags,categories_tags,countries_tags,image_front_small_url';
 async function get(url){const a=new AbortController(),t=setTimeout(()=>a.abort(),15000);try{const r=await fetch(url,{signal:a.signal});if(r.status===404)return null;if(r.status===403||r.status===401)throw{code:'key'};if(r.status===429||r.status===503)throw{code:'slow'};if(!r.ok)throw{code:'down'};return await r.json()}catch(e){throw e?.code&&typeof e.code==='string'?e:{code:navigator.onLine===false?'offline':'down'}}finally{clearTimeout(t)}}
 function facts(p){
   const n=p.nutriments||{},q=+p.serving_quantity||0,v=(k,m=1)=>{let x=n[k+'_serving'];if(x==null||x==='')x=q&&n[k+'_100g']!=null?n[k+'_100g']*q/100:null;return x==null||!isFinite(x)?null:Math.round(x*m*10)/10};
@@ -237,6 +237,9 @@ function facts(p){
   // Volunteers type these in, so throw out amounts that can't be right.
   for(const[k,[,,dv]]of Object.entries(LC.NUT))if(f[k]>dv*(k==='calories'||k==='carbs'||k==='protein'?1.5:30))f[k]=null;if(f.sodium>6000)f.sodium=null;return f;
 }
+// Is it sold in the US? 2 yes, 1 maybe, 0 no sign of it. US barcodes start with 0 or 1 once written out in 13 digits.
+// Volunteers mark the countries, so a foreign barcode marked "US" only counts as a maybe.
+const usCode=c=>{const d=bare(c);return d.length>8&&d.length<13},soldUS=(code,lands)=>{const us=(lands||[]).includes('en:united-states'),own=usCode(code);return us&&own?2:us||own?1:0};
 function product(p,db){
   const cats=p.categories_tags||[],lab=p.labels_tags||[],has=r=>cats.some(c=>r.test(c)),en=p.ingredients_text_en||(p.lang==='en'||!p.lang?p.ingredients_text:'')||'';
   const category=db==='food'?(has(/dietary-supplement|vitamins/)&&!has(/protein-powder/)?'Supplements':'Food'):db==='beauty'?'Cosmetics':'Other';
@@ -244,7 +247,7 @@ function product(p,db){
   const r=en?parse('Ingredients: '+en.replace(/_/g,''),category):{list:[]};
   const kind=type(name,category)||type(cats.join(' ').replace(/en:|-/g,' '),category);
   return{name,category:sort(category,kind,r.list),list:r.list,facts:facts(p),seal:lab.some(l=>/^en:(organic|usda-organic|eu-organic|ecocert|cosmos-organic|gots)/.test(l)),certs:[['USDA Organic',/usda-organic/],['NSF',/nsf/],['USP',/usp-verified/],['Informed Sport',/informed-/]].filter(([,x])=>lab.some(l=>x.test(l))).map(([n])=>n),
-    img:IMG.test(p.image_front_small_url||'')?p.image_front_small_url:'',barcode:String(p.code||''),cats,db,type:kind,foreign:!en&&!!p.ingredients_text,sources:p.code?[{title:NAME[db],url:`${HOST[db]}/product/${encodeURIComponent(p.code)}`}]:[]};
+    img:IMG.test(p.image_front_small_url||'')?p.image_front_small_url:'',barcode:String(p.code||''),us:soldUS(p.code,p.countries_tags),cats,db,type:kind,foreign:!en&&!!p.ingredients_text,sources:p.code?[{title:NAME[db],url:`${HOST[db]}/product/${encodeURIComponent(p.code)}`}]:[]};
 }
 // ---------- USDA FoodData Central: brand and store-brand food, by barcode ----------
 const USDA='https://api.nal.usda.gov/fdc/v1',ukey=()=>S['prefs/usda']?.key||'';
@@ -293,33 +296,39 @@ async function barcode(code){
   if(half)return half;if(err&&ok<2)throw err;if(uerr)throw uerr;return null;
 }
 const DBS=c=>skin(c)?['beauty']:c==='Food'?['food']:['food','beauty'];
-const find=(k,q,org,n,max)=>ask(`${HOST[k]}/cgi/search.pl?search_terms=${encodeURIComponent(q)}&search_simple=1&action=process&json=1&sort_by=unique_scans_n&page_size=${n}${org?'&tagtype_0=labels&tag_contains_0=contains&tag_0=organic':''}&fields=${FIELDS}`,max).then(j=>(j?.products||[]).map(p=>product(p,k)).filter(p=>p.name&&p.barcode));
+// org: 0 everything, 1 organic, 2 sold in the US, 3 both.
+const find=(k,q,org,n,max)=>ask(`${HOST[k]}/cgi/search.pl?search_terms=${encodeURIComponent(q)}&search_simple=1&action=process&json=1&sort_by=unique_scans_n&page_size=${n}${org===2||org===3?'&tagtype_1=countries&tag_contains_1=contains&tag_1=united-states':''}${org===1||org===3?'&tagtype_0=labels&tag_contains_0=contains&tag_0=organic':''}&fields=${FIELDS}`,max).then(j=>(j?.products||[]).map(p=>product(p,k)).filter(p=>p.name&&p.barcode));
 // Everyday foods: every word you typed has to start a word in the name. Closest name first.
 function fresh(q){const one=w=>w.replace(/(oes|ies|s)$/,m=>m==='ies'?'y':m==='oes'?'o':''),ws=norm(q).split(' ').filter(Boolean).map(one);if(!ws.length||ws.join('').length<3)return[];
   return(globalThis.FRESH||[]).map(p=>{const n=norm(p.name).split(' ').map(one);return[p,ws.every(w=>n.some(x=>x.startsWith(w)))?(n[0]===ws[0]?0:5)+n.length:99]}).filter(x=>x[1]<99).sort((a,b)=>a[1]-b[1]).slice(0,4).map(x=>x[0])}
 async function search(q,cat){
   const words=norm(q).split(' ').filter(w=>w.length>2),own=(globalThis.PRODUCTS||[]).filter(p=>words.length&&words.filter(w=>norm(p.name).includes(w)).length>=Math.max(1,words.length*.6)).map(mine);
-  let err=null;const l=(await Promise.all(DBS(cat).map(k=>find(k,q,0,10).catch(e=>{err=e;return[]})))).flat();if(!skin(cat)){const u=await usearch(q).catch(e=>{err=e;return[]});l.push(...u.filter(p=>!l.some(o=>bare(o.barcode)===bare(p.barcode))));l.sort((a,b)=>(b.list.length?1:0)-(a.list.length?1:0))}l.unshift(...(skin(cat)?[]:fresh(q)),...own);if(!l.length&&err)throw err;return l.filter((p,i)=>!OUT(p.category)&&(p.fresh||l.findIndex(q=>q.barcode===p.barcode)===i));
+  let err=null;const l=(await Promise.all(DBS(cat).map(k=>find(k,q,0,10).catch(e=>{err=e;return[]})))).flat();if(!skin(cat)){const u=await usearch(q).catch(e=>{err=e;return[]});l.push(...u.filter(p=>!l.some(o=>bare(o.barcode)===bare(p.barcode))));}l.sort((a,b)=>(b.list.length?1:0)-(a.list.length?1:0)||(b.us??2)-(a.us??2));l.unshift(...(skin(cat)?[]:fresh(q)),...own);if(!l.length&&err)throw err;const r=l.filter((p,i)=>!OUT(p.category)&&(p.fresh||l.findIndex(q=>q.barcode===p.barcode)===i));
+  r.miss=err?.code||'';return r; // miss: part of the search didn't answer, so there could be more.
 }
 // Something to switch to, every time: organic first, then cleaner. "need" means the person wants organic.
 async function swaps(x,ctx,need){
   const pt=s=>LC.main(s,ctx.goals),base=x.blank?-1:pt(x),out=[],seen=new Set([norm(x.name)]),q=x.type,tag=(x.cats||[]).filter(c=>/^en:/.test(c)).at(-1),spare=[];let err=null,ok=0;
   // mode: 'org' certified or made of organic ingredients, 'better' scores higher, 'like' same kind of thing at any score.
-  const take=(l,mode)=>{for(const r of l){const k=norm(r.name);if(out.length>=3)return;if(!r.list.length||seen.has(k)||(r.barcode&&bare(r.barcode)===bare(x.barcode))||(skin(x.category)?!skin(r.category):r.category!==x.category))continue;
+  const take=(l,mode,min=2)=>{for(const r of l){const k=norm(r.name),us=r.us??2;if(out.length>=3)return;if(us<min)continue;if(!r.list.length||seen.has(k)||(r.barcode&&bare(r.barcode)===bare(x.barcode))||(skin(x.category)?!skin(r.category):r.category!==x.category))continue;
     const s=LC.score({...r,seal:r.seal||null},ctx);if(s.todo.length>s.list.length*.2||s.blank||(s.noFacts&&!r.own&&LC.lead(ctx.goals)==='health')||s.ingredients.some(g=>g.why.startsWith('On your avoid')))continue;
     const org=s.level==='certified'?'Organic':x.category==='Food'&&s.level==='some'&&/organic/i.test(r.name)?'Organic ingredients':'';
     if(mode==='org'?!org||(x.level==='certified'?pt(s)<=base:pt(s)<base-1):mode==='better'&&pt(s)<=base)continue;
-    seen.add(k);out.push({...s,pick:org||(mode==='like'&&pt(s)<=base?'Similar, not organic':(LC.lead(ctx.goals)==='health'&&s.health!=null?'Healthier':'Cleaner')+', not organic')})}};
+    seen.add(k);out.push({...s,away:us===0,pick:org||(mode==='like'&&pt(s)<=base?'Similar, not organic':(LC.lead(ctx.goals)==='health'&&s.health!=null?'Healthier':'Cleaner')+', not organic')})}};
   const own=(globalThis.PRODUCTS||[]).map(mine).filter(p=>q&&p.type===q);if(need)take(own,'org');else take(own,'better');
-  const tries=[],same=l=>l.filter(p=>p.type===q);
+  const tries=[],got=[],same=l=>l.filter(p=>p.type===q);
   for(const org of need?[1,0]:[0]){
     // USDA first: it allows far more searches.
     if(q&&x.category==='Food'&&ukey())tries.push([org,()=>usearch((org?'organic ':'')+q,50).then(same)]);
     if(tag&&x.db)tries.push([org,()=>ask(`${HOST[x.db]}/api/v2/search?categories_tags=${encodeURIComponent(tag)}${x.db==='food'?'&countries_tags=en:united-states':''}${org?'&labels_tags=en:organic':''}&sort_by=unique_scans_n&page_size=50&fields=${FIELDS}`,7).then(j=>(j?.products||[]).map(p=>product(p,x.db)))]);
-    if(q)tries.push([org,()=>find(DBS(x.category)[0],q,org,50,7)])}
-  for(const[org,f]of tries){if(out.length>=3)break;try{const l=await f();ok++;spare.push(...l);take(l,org?'org':'better')}catch(e){err=e;if(e.code==='offline')break}}
+    if(q)tries.push([org,()=>find(DBS(x.category)[0],q,org+2,50,7)])}
+  for(const[org,f]of tries){if(out.length>=3)break;try{const l=await f();ok++;spare.push(...l);got.push([l,org?'org':'better']);take(l,org?'org':'better')}catch(e){err=e;if(e.code==='offline')break}}
+  // Sure to be sold here goes first. Then the maybes.
+  for(const[l,m]of got)take(l,m,1);
   // Nothing cleaner? Still show what else is out there, with honest scores.
-  if(out.length<3&&q)take([...own,...same(spare)],'like');
+  if(out.length<3&&q){const l=[...own,...same(spare)];take(l,'like');take(l,'like',1)}
+  // Only foreign ones left? Show them, but say so.
+  if(!out.length)for(const[l,m]of got)take(l,m,0);
   if(err?.code==='slow'&&!out.length||!ok&&err&&!out.length)throw err;
   // USDA has no pictures or organic seals, so look those up by barcode. That has its own, bigger limit.
   await Promise.all(out.map(async(s,i)=>{if(s.img||!s.barcode||skin(s.category))return;try{const j=await get(`${HOST.food}/api/v2/product/${bare(s.barcode).padStart(12,'0')}.json?fields=code,labels_tags,image_front_small_url`),p=j?.product;if(!p)return;
