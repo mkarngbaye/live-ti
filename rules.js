@@ -243,6 +243,10 @@ potassium sorbate=preservative;preservatives;benzoate of soda;sodium diacetate;n
 celery powder=cultured celery extract;vegetable juice powder cultured;cultured celery juice powder;cherry powder cultured
 annatto=natural color;natural colors;natural coloring;color natural;beta carotene;beta carotene color;apocarotenal;apo carotenal;apocarotenal color;apo carotenal color;carrot color;extract of paprika;extractives of annatto;extractives of turmeric;extractive of turmeric;turmeric oleoresin;oleoresin turmeric;lycopene;spice and coloring;spice & coloring;spices and coloring;vegetable color;vegetable juice color;fruit and vegetable juice color;fruit juice color
 artificial color=color;colors;color added;coloring;colouring;food coloring;food color;red;yellow lake 5;artificial coloring;artificial colouring
+clove=mace oil;nutmeg oil;allspice oil;ginger oil;coriander oil;cardamom oil;celery seed oil;dill oil;dill weed oil;black pepper oil;fennel oil;anise oil;bay oil;caraway oil;cumin oil;spice oils;spice oil
+flaxseed=brown flax seed;brown flax seeds;whole brown flax seed;golden flax seed;golden flaxseed;golden flax seeds;brown flaxseed;whole brown flaxseed;flaxseeds
+coconut water=young coconut water;fair trade certified organic coconut water;pure coconut water
+natural flavor=naturally essenced;natural essence;natural essences;natural lemon essence;natural lime essence;natural essences from fruit oils and extracts;natural fruit essence;naturally essenced fruit
 artificial flavor=ethyl vanillin;natural and artificial flavour;diacetyl;seasoning flavor;imitation flavor;imitation vanilla flavor
 natural flavor=natural hickory smoke;natural hickory smoke concentrate;ethyl maltol;maltol;benzyl alcohol;benzaldehyde;butter acids;starter distillate;liquid smoke;flavorings;natural hardwood smoke;hardwood smoke;smoke;natural smoke
 high fructose corn syrup=glucose fructose syrup;glucose fructose;fructose glucose syrup;com syrup;isoglucose;corn sweetener;corn sweeteners;crystalline fructose;fructose syrup;glucose syrup;glucose;liquid glucose
@@ -275,7 +279,7 @@ red 40=red lake 40
 sodium aluminum sulfate=acidic sodium aluminum phosphate;ammonium aluminum sulfate;sodium aluminum silicate
 wheat flour=unbleached enriched flour wheat flour;hard red wheat;durum whole wheat flour;croutons;crackers;pretzels;donut;gingerbread;brownie;biscuit;croissant;ramen noodle;buttermilk biscuit;cookies;wafers;sesame seed bun;graham cracker;pie crust`.split('\n')){const[h,v]=l.split('='),x=map.get('F'+norm(h));if(!x){(globalThis.NOALIAS||=[]).push(h);continue}for(const n of v.split(';')){const k='F'+norm(n);if(!map.has(k)){map.set(k,x);size++}}}
 for(const n of['chicken','turkey','pork','poultry','beef'])map.set('Fmechanically separated '+n,map.get('Fmechanically deboned chicken')||{tag:'additive',rating:'Fine',s:.1,c:.7,evidence:'',why:'Meat pressed off the bone by machine.'});
-const PRE=/^(certified |organic |\d+ strains of |live |active |pasteurized |grade a |blanched |unsweetened |salted |unsalted |sprouted |milled |stone ground |puffed |whole grain |pasture raised |cage free |free range |grass fed |uncured |dry roasted |raw |natural |pure |non gmo |unrefined |refined |fresh |dried |dehydrated |ground |roasted |toasted |freeze dried |diced |chopped |crushed |sliced |frozen |cooked |cold pressed |expeller pressed |virgin |contains 2 or less of |less than 2 of |enriched )+/;
+const PRE=/^(certified |(?:highly|naturally|fully|physically|minimally) refined |organic |\d+ strains of |live |active |pasteurized |grade a |blanched |unsweetened |salted |unsalted |sprouted |milled |stone ground |puffed |whole grain |pasture raised |cage free |free range |grass fed |uncured |dry roasted |raw |natural |pure |non gmo |unrefined |refined |fresh |dried |dehydrated |ground |roasted |toasted |freeze dried |diced |chopped |crushed |sliced |frozen |cooked |cold pressed |expeller pressed |virgin |contains 2 or less of |less than 2 of |enriched )+/;
 // Garment lines carry a share: "60% Cotton", "100% Polyester (lining)".
 const pct=n=>{const m=/(\d+(?:\.\d+)?)\s*%/.exec(n);return m?+m[1]:null},bare=n=>String(n).replace(/\d+(?:\.\d+)?\s*%/g,' ').replace(/\([^)]*\)/g,' ').replace(/^\s*[\w ]{2,20}:\s*/,'').trim();
 function forms(raw){
@@ -292,13 +296,14 @@ const only=(n,...l)=>{while(n){const m=l.map(x=>x.exec(n)).find(Boolean);if(!m)r
 const MEAT=/^(?:chicken|turkey|beef|pork|lamb|veal|bison|duck|white|dark|meats?|breasts?|thighs?|legs?|wings?|drumsticks?|boneless|skinless|with|ribs?|rib|cooked|diced|ground|raw|fresh|seasoned|usda|choice|select|angus|lean|finely|textured|trimmings?|skin|bone|in|loins?|shoulders?|belly|bellies|livers?|hearts?|giblets|chunks?|pieces?|fillets?|tenderloins?|tenders?|roasted|smoked|grilled|whole|muscle|all|natural|and|picnic|chuck|round|sirloin|steak|brisket|formed|chopped|cured|uncured|butt|butts|patties|strips|cubes|organic|fully|premium|wagyu|grass|fed|sliced|on|of|the|from)(?: |$)/;
 // Words labels wrap around the real name: "BHT added to preserve freshness", "includes Red 40", "sorbic acid (a preservative)".
 const TAIL=[/ (which |that )?(is |are )?(added |used )?(to|for) (help |helps )?(preserv|maintain|retain|protect|promot|extend|prevent|stabiliz|improve|ensure|freshness|colou?r|flavor|taste|moisture|anti|reduce|enhance|delay|keep).*$/,/ (help |helps )?preserves? .*$/,/ (a|an|as|as a|as an|used as|used as a|added as a|added as an) [a-z ]{4,30}$/,/ (preservatives?|emulsifiers?|antioxidants?|dough conditioners?|stabilizers?|thickeners?|acidulant|leavening|sweetener|color|coloring|colour|sequestrant|humectant|nutrient|firming agent|anticaking agent|anti caking agent)$/,/ (vitamin|vit) [a-z] ?\d*$/,/ (source of|a source of) .*$/,/ adds a .*$/,/ (added|preserve|lakes?|specks|solids|flavored|in brine|in water|in syrup|in juice)$/,/ (concentrate|powder|puree|paste|flakes|pieces|granules|crystals)$/];
-const HEAD=/^(includes?|including|contains?( one or more of( the following)?)?|not more than|less than|or|and|with|and or|colored with|each|either|stabilized with|enriched with|preserved with|preservatives?|emulsifiers?|antioxidants?|colors?|fortified with|prepared|naturally derived|encapsulated|double filtered|triple filtered|carbon filtered|hydrated|rehydrated|reconstituted|high oleic|expeller pressed|mechanically pressed|gluten free|non gmo|fair trade|rainforest alliance certified|kosher|halal|imported|california|italian|idaho|baby|whole|large|small|medium|extra|fancy|premium|selected|choice|sweet|dark|light|white|yellow|red|green|black|steamed|blanched|peeled|minced|shredded|grated|aged|smoked|grilled|fried|baked|boiled|marinated|pickled|pitted|halved|quartered|chopped|crushed|vine ripened|sun dried|individually quick frozen|iqf|thiamin|vitamins? [a-z] ?\d* ) ?/;
+const HEAD=/^((less )?than( \d+)? of|includes?|including|contains?( one or more of( the following)?)?|not more than|less than|or|and|with|and or|colored with|each|either|stabilized with|enriched with|preserved with|preservatives?|emulsifiers?|antioxidants?|colors?|fortified with|prepared|naturally derived|encapsulated|double filtered|triple filtered|carbon filtered|hydrated|rehydrated|reconstituted|high oleic|expeller pressed|mechanically pressed|gluten free|non gmo|fair trade|rainforest alliance certified|kosher|halal|imported|california|italian|idaho|baby|whole|large|small|medium|extra|fancy|premium|selected|choice|sweet|dark|light|white|yellow|red|green|black|steamed|blanched|peeled|minced|shredded|grated|aged|smoked|grilled|fried|baked|boiled|marinated|pickled|pitted|halved|quartered|chopped|crushed|vine ripened|sun dried|individually quick frozen|iqf|thiamin|vitamins? [a-z] ?\d* ) ?/;
 const worst=l=>l.reduce((a,b)=>a.s+a.c>=b.s+b.c?a:b);
 // "Canola and/or sunflower oil", "yellow 5 & 6": every part has to be known, and the least clean one counts.
 function many(n){
   const ps=n.split(/ (?:and or|and|or|with|&) | & /).map(x=>x.replace(/^(and|or) /,'').trim()).filter(Boolean);if(ps.length<2||ps.length>6)return null;
   const tail=/ ([a-z]+)$/.exec(n)?.[1]||'',dye=/^(red|yellow|blue|green)s? \d+$/.exec(ps[0]),pre=/^([a-z]+) /.exec(ps[0])?.[1]||'',out=[];
-  for(const p of ps){const r=/^\d+$/.test(p)?dye&&map.get('F'+dye[1]+' '+p):(p!==n&&/^(oils?|gums?|starch|flours?|peppers|juices?|extracts?|syrups?|proteins?|beans|vinegars?|acids?|glycerides|milk|cheeses?)$/.test(tail)&&!p.endsWith(tail)&&lookF(p+' '+tail.replace(/s$/,'')))||lookF(p)||(pre&&lookF(pre+' '+p));if(!r)return null;out.push(r)}
+  // "Red and green peppers": the red is a pepper too, not a dye.
+  for(let p of ps){if(/^(red|green|yellow|white|black|orange|purple|brown)$/.test(p)&&!/\d|lake/.test(n)&&p!==ps.at(-1))p=ps.at(-1);const r=/^\d+$/.test(p)?dye&&map.get('F'+dye[1]+' '+p):(p!==n&&/^(oils?|gums?|starch|flours?|peppers|juices?|extracts?|syrups?|proteins?|beans|vinegars?|acids?|glycerides|milk|cheeses?)$/.test(tail)&&!p.endsWith(tail)&&lookF(p+' '+tail.replace(/s$/,'')))||lookF(p)||(pre&&lookF(pre+' '+p));if(!r)return null;out.push(r)}
   return worst(out)}
 let deep=0;const lookF=n=>{if(!n||deep>5)return null;deep++;try{const l=[n,n.replace(PRE,''),n.replace(/s$/,''),n+'s'];for(const v of l){const r=map.get('F'+v);if(r)return r}const g=fdaTag([n]);if(FDR[g])return FDR[g]();if(g){const r=map.get('F'+g.slice(1));if(r)return r}return famF(n)}finally{deep--}};
 const tidyF=n=>{
@@ -325,7 +330,7 @@ const famF=n=>famF1(n)||famO('F',n)||tidyF(n);
 const famF1=n=>{
   // "Yellow 5 aluminum lake" is just Yellow 5 in another form.
   const lake=/^(.+?)( aluminum| calcium)? lake$/.exec(n);if(lake){const r=map.get('F'+lake[1])||(fdaTag([lake[1]])[0]==='='?map.get('F'+fdaTag([lake[1]]).slice(1)):null);if(r?.tag==='dye')return r}
-  if(/\bcolou?r(ed)?\b/.test(n)&&/juice|beet|carrot|cabbage|turmeric|paprika|annatto|spirulina|radish|potato/.test(n)&&!/artificial/.test(n))return map.get('Fbeet juice');
+  if(/\bcolou?r(ed)?\b/.test(n)&&/juice|beet|carrot|cabbage|turmeric|paprika|annatto|spirulina|radish|potato|fruit|vegetable/.test(n)&&!/artificial/.test(n))return map.get('Fbeet juice');
   if(/ (flavor|flavors|flavoring|flavorings)$/.test(n))return map.get(/artificial/.test(n)?'Fartificial flavor':/natural|organic|smoke|extract/.test(n)?'Fnatural flavor':'Fflavor');
   if(/^sunflower and or |(canola|sunflower|safflower|soybean|corn) (and )?or .*\boil$/.test(n))return map.get('Fcanola oil');
   if(/^[a-z]+ and [a-z]+$/.test(n)&&map.get('F'+n.split(' and ')[0])&&map.get('F'+n.split(' and ')[1]))return map.get('F'+n.split(' and ')[0]);
@@ -368,9 +373,18 @@ function find(cat,raw,learned){
   const r=find0(cat,raw,learned);if(L[cat]!=='F')return r;
   const n=norm(raw);if(!ANYR.test(n)||/\b(no|not|non|without|free|except|never)\b/.test(n))return r;
   let b=r;for(const[x,h]of RISK)if(x.test(n)){const e=map.get('F'+h);if(e&&(!b||e.s+e.c>b.s+b.c))b=e}return b}
+// Every way a bottle says plain water. "Coconut water" and "tonic water" don't fit, so they still get their own rules.
+const PLAINW=/^((only|100|pure|natural|naturally|premium|alkaline|ozonated|purified|filtered|drinking|spring|mineral|artesian|well|glacier|glacial|mountain|distilled|vapor|steam|deionized|demineralized|sparkling|carbonated|still|bottled|crystal|clear|naturally carbonated|municipal|reverse|osmosis|ro|volcanic|fresh|crisp|double|triple|ultra|micro|deep|aquifer|underground|protected|source|ionized|hydrogen|oxygenated|ph balanced|balanced|and|from|a|an|the|city|public|high quality|fluoridated)\s)*water( (by|using|with|through|treated by) .*(osmosis|distillation|filtration|ozonation|ozone|deionization))?$/;
+const MINERAL=/^(added |trace |natural |sea |himalayan )*(minerals?|electrolytes?)( sources?)?( added)?( (for|to enhance) taste)?( adds? .*)?$|^(electrolytes|minerals) (added )?for taste|adds a (negligible|trivial|insignificant)|^(less than .* )?((magnesium|calcium|potassium|sodium|zinc) (sulfate|chloride|bicarbonate|carbonate|silicate|phosphate|fluoride|citrate)|dipotassium phosphate|monopotassium phosphate|sodium selenate|(pink )?(himalayan )?(rock |sea )?salt|ozone|carbon dioxide|co2|carbonation( added)?|unsweetened|nitrogen|oxygen|hydrogen gas|magnesium|silica)( (and|&) ((magnesium|calcium|potassium|sodium) (sulfate|chloride|bicarbonate|carbonate)))*$/;
+const wline=n=>norm(String(n).replace(/\([^)]*\)/g,' ')).replace(/^\d+ /,'');
+// Is this just water, with nothing in it but minerals or bubbles?
+const isWater=x=>{if(x.category!=='Food'||!x.list?.length)return false;const l=x.list.flatMap(n=>{const w=wline(n);return PLAINW.test(w)||MINERAL.test(w)?[w]:w.split(/ (?:and|with|&) /)});return l.some(w=>PLAINW.test(w))&&l.every(w=>PLAINW.test(w)||MINERAL.test(w))&&!(x.facts?.calories>5)&&!(x.facts?.sodium>140)&&!(x.facts?.sugar>0)};
 function find0(cat,raw,learned){
+  if(L[cat]==='F'){const n=wline(raw);if(/^cal\w{0,5} ?ch[l1i]or[l1i]de$/.test(n))return map.get('Fcalcium chloride');if(PLAINW.test(n))return map.get('Fspring water');if(/^(added |trace |natural )*(minerals|electrolytes)|adds a (negligible|trivial)/.test(n)&&MINERAL.test(n))return map.get('Fcalcium chloride')||map.get('Fsalt')}
   const k=L[cat]||'O';
   if(k==='W'){const n=norm(bare(raw)),y=n.replace(/^(certified|genuine|real|soft|100) /,'').replace(/ (fabric|fiber|fibre|fibers|yarn|finish|coating|treatment)$/,'');return map.get('W'+n)||map.get('W'+y)||learned?.get(key(cat,raw))||(/^organic /.test(y)&&map.get('W'+y.slice(8)))||null}
+  // "Beet juice (color)" is beet juice. The word in the brackets only says what it's for.
+  if(k==='F'&&/\((added )?(for )?colou?rs?\)\.?$/i.test(String(raw).trim())){const r=find0(cat,String(raw).trim().replace(/\([^()]*\)\.?$/,'').trim(),learned);if(r)return r}
   const f=forms(raw);
   for(const w of k==='O'?'OCKF':k==='S'?'SF':k)for(const n of f){const r=map.get(w+n);if(r)return r}
   const t=learned?.get(key(cat,raw));if(t)return t;
@@ -415,7 +429,7 @@ function score(x,{learned,avoid='',organic=false}={}){
   // Organic: labels must name each organic ingredient, so a full list with none named isn't organic.
   const names=(wear?(x.list||[]).filter(n=>pct(n)||find('Clothing',n)?.tag!=='finish'):x.list||[]).filter(n=>!/^(water|aqua|salt|sea salt|filtered water|purified water)$/.test(norm(n).replace(PRE,''))),org=names.filter(n=>/\borganic\b/i.test(n)).length;
   const level=x.seal===true||/gots/i.test(certs)?'certified':x.seal===false&&!org?'none':org?'some':names.length?'none':'unknown';
-  const orgText=x.fresh&&level!=='certified'?(x.fresh===2?'No USDA organic seal exists for this':'Organic is your pick: look for the seal'):{certified:'Certified organic',some:`${org} of ${names.length} ${wear?'materials':'ingredients'} organic, no seal seen`,none:'Not organic',unknown:"Can't tell if it's organic"}[level];
+  const orgText=isWater(x)?"Water can't be certified organic":x.fresh&&level!=='certified'?(x.fresh===2?'No USDA organic seal exists for this':'Organic is your pick: look for the seal'):{certified:'Certified organic',some:`${org} of ${names.length} ${wear?'materials':'ingredients'} organic, no seal seen`,none:'Not organic',unknown:"Can't tell if it's organic"}[level];
   // Organic is a badge, not points. It's how something was grown, not what's in it.
   const safety=cl(Math.round(10-sum(items.map(i=>i.s),.85))),clean=cl(Math.round(10-sum(items.map(i=>i.c),.87))),banned=eu(x).ban.length>0,usban=food&&(x.list||[]).some(n=>fdaTag(forms(n))==='ban'&&find('Food',n)?.tag==='eu'),
     // Something banned in Europe can't come out better than "now and then".
@@ -429,7 +443,7 @@ function score(x,{learned,avoid='',organic=false}={}){
   const meds=supp&&items.some(i=>i.tag==='herb'),all=(x.list||[]).map(norm),any=re=>x.category==='Cleaning'&&all.some(n=>re.test(n)),warning=any(/hypochlorite|bleach$|^chlorine/)&&!any(/^oxygen bleach/)?'Never mix with ammonia, vinegar, other acids or any other cleaner. It can make toxic gas.':any(/ammonia|ammonium hydroxide/)?'Never mix with bleach. It makes toxic gas.':any(/hydrochloric|sulfuric|hydrofluoric|hydrogen chloride|bifluoride/)?'Never mix with bleach. Use gloves, eye protection and fresh air.':any(/hydrogen peroxide/)?"Don't mix with vinegar or bleach.":meds?'If you take any medicine, ask a pharmacist before using this.':wear&&items.some(i=>i.tag==='finish'&&/formaldehyde/.test(i.why))?'Wash it before you wear it.':'';
   const bd=drag.filter(t=>t!=='not organic'),better=drag.length?`${bd.length<drag.length?'A certified organic one':'One'}${bd.length?' without ':''}${and(bd.map(t=>/^(added sugar|sodium|saturated fat)$/.test(t)?'high '+t.replace('added ',''):t))}.`:'';
   const hl=health(x);
-  return{...x,safety,clean:sc,score:sc,health:hl?hl.score:null,small:!!hl?.small,hwhy:hl?hl.why:'',ingredients,verdict,warning,better,todo,noFacts:food&&!hl,blank:!known||cut(x)||(todo.length+unr.length)*3>=(todo.length+unr.length+known),unr,short:cut(x),known,level,orgText,v:2};
+  return{...x,water:isWater(x)||undefined,safety,clean:sc,score:sc,health:hl?hl.score:null,small:!!hl?.small,hwhy:hl?hl.why:'',ingredients,verdict,warning,better,todo,noFacts:food&&!hl,blank:!known||cut(x)||(todo.length+unr.length)*3>=(todo.length+unr.length+known),unr,short:cut(x),known,level,orgText,v:2};
 }
 // ---------- Health score (food only) ----------
 // Uses the FDA's daily values for a 2,000 calorie day, per serving. 5% of a day is low, 20% is high.
@@ -440,6 +454,7 @@ const SPARE=['vitd','calcium','iron','potassium','vitc','magnesium','folate','b1
 const line=(p,l)=>{if(p<=l[0][0])return 0;for(let i=1;i<l.length;i++)if(p<=l[i][0]){const[a,b]=[l[i-1],l[i]];return a[1]+(b[1]-a[1])*(p-a[0])/(b[0]-a[0])}return l.at(-1)[1]};
 function health(x){
   if(x.category!=='Food')return null;let X=1;const f=x.facts||{},v=k=>f[k]==null?null:f[k]*X,sw=v('sugar')??v('total');
+  if(isWater(x))return{score:10,why:'It\'s water.'};
   if([sw,v('sodium'),v('satfat'),v('calories')].filter(n=>n!=null).length<3)return null;
   const L0=(x.list||[]).filter(n=>find('Food',n)?.why!=='Just water.'),tags=L0.map(n=>find('Food',n)?.tag),lead=L0[0]||'',lt=tags[0],nl=norm(lead);
   if(!L0.length&&x.list?.length)return{score:10,why:'It\'s water.'};
@@ -516,6 +531,7 @@ const HEADS=[
 function heads(x){
   const k=L[x.category]||'O',l=(x.list||[]).map(norm),nm=norm(x.name||''),out=[];
   if(k==='S'&&/usp|nsf|informed|consumerlab|third|3rd/i.test((x.certs||[]).join(' ')))return out;
+  if(isWater(x))return["What's in the water itself, like PFAS, lead or tiny plastics."];
   for(const[c,re,n,t]of HEADS)if(c.includes(k)&&(l.slice(0,n).some(i=>re.test(i))||(k!=='C'&&/dark chocolate|protein powder|tuna|swordfish|rice cake/.test(nm)&&re.test(nm)))&&!(/^Tuna/.test(t)&&out.length))out.push(t);
   return out.slice(0,2);
 }
@@ -543,5 +559,28 @@ function more(x,wants){
 const list=cat=>{const k=L[cat]||'O',w=k==='S'?'SF':k==='O'?'OCKF':k;return[...map.keys()].filter(n=>w.includes(n[0])).map(n=>n.slice(1))};
 // True when the name itself is in the rulebook, not just close to it.
 const exact=(cat,raw)=>{const s=String(raw),w=L[cat]||'O';return[s,s.replace(/\([^)]*\)/g,' ')].map(n=>norm(n).replace(PRE,'')).find(n=>(w==='O'?'OCKF':w==='S'?'SF':w).split('').some(k=>map.has(k+n)))||''};
-globalThis.LC={odd,DAY,day,main,lead,health,eu,fda,unrated,cut,exact,list,PRE,score,heads,more,NUT,find,norm,key,overall,size:new Set([...map.keys()].map(k=>k.slice(1))).size};
+// ---------- why a swap matters ----------
+// Only things both labels can prove: what the pick leaves out, and the numbers for the same amount of food.
+// Returns good reasons, heads-ups (where the pick is worse) and what a serving a week adds up to.
+const PLUS=[['sugar','added sugar','g'],['total','sugar','g'],['sodium','sodium','mg'],['satfat','saturated fat','g'],['calories','calories','']],UP=[['fiber','fiber','g'],['protein','protein','g']];
+function compare(x,i){
+  const good=[],bad=[],out={good,bad,year:'',sugar:0},trim=w=>w.replace(/^On your avoid list\. /,''),flags=s=>(s.ingredients||[]).filter(g=>(g.rating==='Avoid'||g.rating==='Watch')&&!/^No testing/.test(g.name));
+  const few=t=>{const l=t.replace(/\([^)]*\)/g,'').split(', ').map(n=>n.trim()).filter(Boolean),u=[...new Set(l.map(n=>low(n).replace(/ lake$/,'').replace(/^(RED|YELLOW|BLUE|GREEN)(?= \d)/,c=>c[0]+c.slice(1).toLowerCase())))];return u.length>3?u.slice(0,2).join(', ')+` and ${u.length-2} more`:u.length>1?u.slice(0,-1).join(', ')+' or '+u.at(-1):u[0]};
+  if(!x.blank){const has=new Set(flags(i).map(g=>trim(g.why))),was=new Set(flags(x).map(g=>trim(g.why)));
+    for(const g of flags(x))if(!has.has(trim(g.why))&&good.length<2)good.push(/^(added )?colou?r(s|ing|ings)?( added)?$/i.test(g.name.trim())?{t:'skip',s:'No unnamed colors.',why:"The label just says color, not where it's from."}:{t:'skip',s:`No ${few(g.name)}.`,why:trim(g.why)});
+    for(const g of flags(i))if(!was.has(trim(g.why))&&bad.length<1)bad.push({s:`It has ${few(g.name).replace(/ or (?=[^,]*$)/,' and ')}.`,why:trim(g.why)})}
+  // Numbers only when both serving sizes are known, and always for the same amount.
+  const a=x.facts||{},b=i.facts||{},size=f=>f.serv?['g',f.serv]:f.ml?['ml',f.ml]:null,sa=size(a),sb=size(b);
+  if(!x.blank&&x.category==='Food'&&sa&&sb&&sa[0]===sb[0]&&!odd(x).length&&!odd(i).length){const k=sa[1]/sb[1],at=Math.abs(k-1)<.1?'a serving':`in the same ${Math.round(sa[1])} ${sa[0]}`,num=[];
+    for(const[f,n,u]of[...PLUS,...UP]){if(a[f]==null||b[f]==null||(f==='total'&&a.sugar!=null&&b.sugar!=null))continue;const up=UP.some(z=>z[0]===f),v=b[f]*k,d=v-a[f],dv=f==='total'?50:DAY[f][2],p=Math.abs(d)/dv*100;if(p<5||Math.abs(d)<Math.max(a[f],v)*.2)continue;
+      const r=n=>Math.round(n),win=up?d>0:d<0;num.push({win,p,s:`${r(Math.abs(d))}${u?' '+u:''} ${d<0?(f==='calories'?'fewer':'less'):'more'} ${n} ${at}.`,why:f==='total'?'':up?`That's ${r(p)}% of what you need in a day.`:`That's ${r(p)}% of a day's ${f==='calories'?'calories':'limit'}.`,f,d})}
+    num.sort((m,n)=>n.p-m.p);for(const n of num)(n.win?good:bad).push({t:'num',s:n.s,why:n.why});
+    const s=num.find(n=>(n.f==='sugar'||n.f==='total')&&n.win);if(s){out.sugar=Math.round(-s.d);if(s.d<=-3){const y=-s.d*52,lb=Math.round(y/453.6*2)/2;out.year=`One serving a week adds up to about ${y<430?Math.round(y/10)*10+' g':lb+(lb===1?' pound':' pounds')} less sugar a year. That's around ${Math.round(y/4.2/5)*5} teaspoons.`}}}
+  if(i.level==='certified'&&x.level!=='certified')good.push({t:'org',s:'Certified organic.',why:'Grown without most synthetic pesticides.'});
+  else if(i.level==='some'&&!['certified','some'].includes(x.level))good.push({t:'org',s:'Made with organic ingredients.',why:'Check the front for the USDA seal.'});
+  // No proof of a difference? Say what it is instead of making something up.
+  if(!good.length&&!flags(i).length&&(i.ingredients||[]).length)good.push({t:'clean',s:'Nothing in it we flag.',why:`${(i.list||[]).length} ingredient${(i.list||[]).length===1?'':'s'} in all.`});
+  out.good=good.slice(0,4);out.bad=bad.slice(0,2);return out;
+}
+globalThis.LC={isWater,compare,odd,DAY,day,main,lead,health,eu,fda,unrated,cut,exact,list,PRE,score,heads,more,NUT,find,norm,key,overall,size:new Set([...map.keys()].map(k=>k.slice(1))).size};
 }

@@ -5,7 +5,18 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Live.T1</title>
 <link rel="manifest" href="app.webmanifest"><link rel="preload" as="image" href="sun-512.png"><link rel="icon" href="sun-512.png"><link rel="apple-touch-icon" href="sun-180.png">
-<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Live.T1"><meta name="theme-color" content="#ff9f7a">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Live.T1"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<script>/* What the sky looks like right now. It runs first, so the bar behind the clock matches the sky from the first frame. */
+function skyNow(){const d=new Date(),y=d.getFullYear(),off=m=>new Date(y,m,1).getTimezoneOffset(),jan=off(0),jul=off(6),R=Math.PI/180;
+  const south=jan<jul,summerTime=jan!==jul&&d.getTimezoneOffset()===Math.min(jan,jul),lat=(south?-35:45)*R;
+  const tilt=-23.44*R*Math.cos(2*Math.PI*((d-new Date(y,0,1))/864e5+10)/365);
+  const half=Math.acos((Math.sin(-.83*R)-Math.sin(lat)*Math.sin(tilt))/(Math.cos(lat)*Math.cos(tilt)))/R/15,noon=12.2+(summerTime?1:0);
+  const up=noon-half,down=noon+half,h=d.getHours()+d.getMinutes()/60;
+  const look=h>=up-.75&&h<11?'dawn':h>=11&&h<down-1?'day':h>=down-1&&h<down+.75?'dusk':'night';
+  const high=Math.max(0,Math.min(1,look==='dawn'?(h-up+.75)/(11-up+.75):look==='dusk'?(down+.75-h)/1.75:1));
+  return{look,high}}
+const SKY={dawn:'#ff9f7a',day:'#66b8ee',dusk:'#43306f',night:'#0c1638'};
+{const l=skyNow().look,m=document.createElement('meta');document.documentElement.dataset.sky=l;m.name='theme-color';m.content=SKY[l];document.head.append(m)}</script>
 <meta name="robots" content="noindex">
 <style>
 /* COLORS: change these to change the whole app. First color is light mode, second is dark mode. */
@@ -38,7 +49,9 @@ main{max-width:680px;margin:auto;padding:16px 16px 150px}
 .t div{position:relative;max-width:680px;margin:auto;padding:0 20px}
 .t h1{font-size:17px;font-weight:900}.t p{font-size:34px;font-weight:900;line-height:1.08;margin-top:8px;max-width:9.5em}
 body:not([data-view=scan]) .t{height:auto;padding-bottom:12px}body:not([data-view=scan]) .t :is(svg,p){display:none}
-/* Keeps the page from showing through behind the phone's clock */
+/* Keeps the page from showing through behind the phone's clock. The clock is white on the home screen app, so this stays dark. */
+.t::before{content:"";position:absolute;inset:0 0 auto;height:calc(env(safe-area-inset-top,0px)*1.3);background:linear-gradient(#0005,#0000)}
+@media(display-mode:standalone){body::before{height:env(safe-area-inset-top,0px)!important;background:light-dark(#17382b,#0c1712)!important;box-shadow:none!important}}
 body::before{content:"";position:fixed;inset:0 0 auto;height:max(4px,env(safe-area-inset-top,0px));background:var(--bg);box-shadow:0 -90px 0 90px var(--bg);clip-path:inset(-200px 0 0);z-index:6;opacity:0;transition:opacity .15s}body.sc::before{opacity:1}
 /* Buttons and boxes */
 button,input,select,textarea{font:inherit;color:inherit}
@@ -90,8 +103,12 @@ details{border-top:1.5px solid var(--line);padding-top:4px}summary{min-height:46
 .quick{margin-top:14px}.quick select{font-weight:800;background-color:var(--tint);border:0;min-height:48px;border-radius:16px}
 #out details.more,#how details.more,#sw details.more{border-top:1.5px solid var(--line);margin:0;padding:0}#out>details.more:first-of-type{margin-top:4px}details.more>summary{min-height:54px}details.more>p{margin:0 0 10px}details.more>:last-child{margin-bottom:16px}#how{padding-top:4px;padding-bottom:4px}#how details.more:first-child{border:0}
 .ing:not(:has(+.ing)),.mo:not(:has(+.mo)){border-bottom:0}#sw details.more{margin-top:14px}.ev{color:var(--soft);font-size:14px}.lab b.Avoid{color:var(--bad)}
+/* Why a swap matters */
+.why{grid-column:1/-1;margin-top:8px;border:0;padding:0}.why summary{font-size:15px;min-height:44px}.why ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}.why li{font-size:15px;line-height:1.4;padding-left:26px;position:relative}.why li b{display:inline}.why li:before{content:"";position:absolute;left:3px;top:5px;width:12px;height:7px;border:solid var(--good);border-width:0 0 3px 3px;transform:rotate(-45deg)}.why li.bad:before{content:"!";border:0;transform:none;left:6px;top:0;width:auto;height:auto;font-weight:900;color:var(--mid,#a65200)}.why .yr{margin:10px 0 0;font-weight:700}
+#fix{display:grid;gap:12px;margin:12px 0}#fix[hidden]{display:none}#fix .sw{margin:0}#fix .from{margin:0 0 -4px;font-size:15px;color:var(--soft)}#fix .ck{display:flex;align-items:center;gap:10px;font-weight:800;min-height:46px;margin:0}#fix .ck input{width:26px;height:26px;accent-color:var(--good);margin:0;flex:none}#fix .off{opacity:.55}.gi .gy{grid-column:2/-1;margin:0 0 4px;font-size:14px}
 .sw{grid-template-columns:46px 1fr auto}.sw .tn{float:none;margin:0}.sw>.two{grid-column:1/-1;margin-top:8px}.sw>.two button{margin:0;background:var(--tint);color:var(--ink);min-height:46px}.sw .pk{margin:0;font-size:15px}.sw b{line-height:1.25;display:block}
 #pickby label{font-size:14px;font-weight:700;color:var(--soft)}#pickby select{margin-top:4px;font-weight:700;color:var(--ink)}
+#lists{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -16px 12px;padding:0 16px}#lists::-webkit-scrollbar{display:none}#lists button{flex:none}#newl{margin-bottom:12px}#newl[hidden]{display:none}
 #folds{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:0 16px}#folds::-webkit-scrollbar{display:none}#folds button{flex:none}
 #gideas .chips button{overflow-wrap:anywhere;max-width:100%;justify-content:flex-start;text-align:left;line-height:1.25}#shelf>h2{margin-top:10px}
 /* Shelf, feedback, rules */
@@ -128,7 +145,7 @@ details{border-top:1.5px solid var(--line);padding-top:4px}summary{min-height:46
 @media(max-height:620px){#wsky{flex-basis:270px}#wh{font-size:34px}}
 .chips i{font-style:normal;font-weight:900;opacity:.75;margin-right:-3px}
 /* Badges */
-#badges{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:16px 10px}#badges div{display:grid;justify-items:center;align-content:start;gap:4px;text-align:center;min-width:0}#badges b{font-size:15px;line-height:1.2}#badges span{font-size:13px;line-height:1.3;color:var(--soft)}
+#badges{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;padding:16px 10px}#badges div{display:grid;justify-items:center;align-content:start;gap:4px;text-align:center;min-width:0}#badges b{font-size:15px;line-height:1.2}#badges span{font-size:13px;line-height:1.3;color:var(--soft)}
 .bd{width:68px;height:68px;display:block}.bd.no{filter:grayscale(1);opacity:.38}
 #won{position:fixed;z-index:40;left:12px;right:12px;top:calc(12px + env(safe-area-inset-top,0px));max-width:460px;margin:auto}#won button{width:100%;border:1.5px solid var(--line);display:grid;grid-template-columns:auto 1fr;align-items:center;gap:14px;text-align:left;background:var(--card);color:var(--ink);border-radius:24px;padding:14px 18px;box-shadow:0 10px 34px #17382b47;font-weight:600;font-size:16px;line-height:1.35;animation:drop .5s cubic-bezier(.2,1.3,.4,1) both}#won b{display:block;font-size:21px;font-weight:900}#won .bd{animation:pop .6s .15s cubic-bezier(.2,1.6,.4,1) both}#won button.out{animation:bye .25s both}
 @keyframes drop{from{opacity:0;transform:translateY(-40px)}}@keyframes pop{from{transform:scale(.4) rotate(-14deg)}}
@@ -204,7 +221,7 @@ nav button{flex-direction:column;gap:1px;background:none;min-height:54px;padding
 
 <div class="view" id="v-shelf" hidden><section id="shelf">
   <h2>Your shelf</h2>
-  <div id="badges" class="card" role="group" aria-label="Your badges"></div>
+  <div id="badges" class="card" role="group" aria-label="Your trophies"></div>
   <div id="undo" hidden><span>Removed.</span><button id="undob">Undo</button></div>
   <input id="find" type="search" aria-label="Search your shelf" placeholder="Search your shelf">
   <div class="two" id="pickby"><label>Show<select id="types"></select></label><label>Sort by<select id="sorts"></select></label></div>
@@ -215,12 +232,17 @@ nav button{flex-direction:column;gap:1px;background:none;min-height:54px;padding
   <div id="list"></div>
 </section></div>
 <div class="view" id="v-groc" hidden>
-  <h2>Grocery list</h2>
+  <h2 id="lname">Grocery list</h2>
+  <div class="chips" id="lists" role="group" aria-label="Your lists"></div>
+  <form class="row" id="newl" hidden><input id="newln" type="text" maxlength="40" aria-label="New list name" placeholder="Target run, Game day"><button>Add</button></form>
   <form class="row" id="ga"><input id="gn" type="text" maxlength="2000" autocomplete="off" aria-label="Add to your grocery list" placeholder="Apples, oat milk, bread"><button class="main">Add</button></form>
   <p class="small" id="gs"></p>
+  <button id="gfix" class="main" hidden>Fix my cart</button>
+  <section id="fix" class="card" aria-label="Fix my cart" tabindex="-1" hidden></section>
   <div id="gl"></div>
   <div class="two" id="gb" hidden><button id="gshare">Send list</button><button id="gclear">Clear checked</button></div>
   <div id="gundo" hidden><button id="gub">Undo clear</button></div>
+  <details class="more" id="ledit"><summary>Edit this list</summary><form class="row" id="renl"><input id="renln" type="text" maxlength="40" aria-label="List name"><button>Rename</button></form><button type="button" id="dell" style="margin-top:10px">Delete this list</button></details>
   <div id="gideas" style="display:grid;gap:12px"></div>
 </div>
 <div class="view" id="v-feedback" hidden>
@@ -288,9 +310,16 @@ nav button{flex-direction:column;gap:1px;background:none;min-height:54px;padding
   <details class="more"><summary>Organic and cleaner picks</summary>
   <p>Same type of product, with a real ingredients list, scored the same way. Organic ones come first if you picked Strictly organic, even if the score is the same or a point lower. They come from the same free lists as the barcodes, and there's a web search link when they run short. Check them against the package before you buy.</p>
   </details>
+  <details class="more"><summary>Why swaps matter</summary>
+  <p>Each swap shows what changes: what the new one leaves out, and how the sugar, salt, fat, fiber and protein compare. It only uses what's on the two labels, and it compares the same amount of each, so a smaller serving can't make something look better. If the pick is worse at something, it says so.</p>
+  <p>Fix my cart does that for your whole list. Nothing changes until you tap the button, and you can always put things back.</p>
+  </details>
   <details class="more"><summary>Product data</summary>
   <p>Food details can come from the U.S. Department of Agriculture, Agricultural Research Service, FoodData Central (fdc.nal.usda.gov).</p>
   <p>Barcodes and picks also use <a href="https://world.openfoodfacts.org" style="color:inherit">Open Food Facts</a> and Open Beauty Facts, under the <a href="https://opendatacommons.org/licenses/odbl/1-0/" style="color:inherit">Open Database License</a>. Volunteers add the details, so some are missing, old or wrong. Always check the package.</p>
+  </details>
+  <details class="more"><summary>Why does my phone show a recording icon?</summary>
+  <p>Your phone shows it any time an app has the camera on. Live isn't recording. It only looks for the barcode, right on your phone, and turns the camera off as soon as it reads one. No video is saved or sent.</p>
   </details>
   <details class="more"><summary>Limits</summary>
   <p>It can misread a label or find an old recipe, and labels don't show contaminants like heavy metals. Foods known for them, such as dark chocolate and rice, get a heads-up that doesn't change the score. For allergies, pregnancy or a medical condition, go by the package and your doctor or pharmacist, not this score.</p>
@@ -379,7 +408,7 @@ const typ=()=>cat==='Auto'?'Work out the product type.':'Product type: '+cat+'.'
 // AI only reads. The rulebook in rules.js does the scoring.
 const learned=new Map(),ctx=()=>({learned,avoid,organic,goals});
 const amt=v=>v==null||v===''||!isFinite(v)||v<0?null:Math.round(Number(v)*10)/10;
-const facts=f=>({serv:amt(f?.serv)||null,sugar:amt(f?.sugar),sodium:amt(f?.sodium),satfat:amt(f?.satfat),total:amt(f?.total),fat:amt(f?.fat),trans:amt(f?.trans),chol:amt(f?.chol),...Object.fromEntries(Object.keys(LC.NUT).map(k=>[k,amt(f?.[k])]))});
+const facts=f=>({serv:amt(f?.serv)||null,ml:amt(f?.ml)||null,sugar:amt(f?.sugar),sodium:amt(f?.sodium),satfat:amt(f?.satfat),total:amt(f?.total),fat:amt(f?.fat),trans:amt(f?.trans),chol:amt(f?.chol),...Object.fromEntries(Object.keys(LC.NUT).map(k=>[k,amt(f?.[k])]))});
 const names=l=>(Array.isArray(l)?l:[]).map(i=>String(i??'').replace(/\s+/g,' ').trim().slice(0,120)).filter(Boolean).slice(0,90);
 const links=l=>(Array.isArray(l)?l:[]).filter(x=>/^https:\/\//.test(x?.url)).slice(0,4).map(x=>({title:String(x.title||x.url),url:x.url}));
 const make=(r,web)=>({id:'s'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),at:Date.now(),name:String(r.name||'Unnamed product').slice(0,160),
@@ -418,7 +447,7 @@ async function byCode(code){
   const r=await RD.barcode(code).catch(e=>{if(was)return null;throw e});
   if(was&&!r?.list.length){say('');$('q').value='';cur=was;show(true);return}
   if(r&&RD.OUT(r.category)){say('');go('scan');note(OUTMSG);return}
-  if(!r||!r.list.length){pend={barcode:code,name:r?.name||'',cats:r?.cats||[],db:r?.db||'',facts:r?.facts,category:r?.category};if(r?.name)$('q').value=r.name.slice(0,200);say('');go('scan');note(!r?`Barcode ${code} isn't in the free database. Snap the ingredients and it'll be saved with this barcode.`:r.foreign?`That's ${r.name}, but its ingredients aren't in English. Snap the label.`:`That's ${r.name||'a listed product'}, but nobody added its ingredients. Snap the label.`);return}
+  if(!r||!r.list.length){pend={barcode:code,name:r?.name||'',cats:r?.cats||[],db:r?.db||'',facts:r?.facts,category:r?.category};if(r?.name)$('q').value=r.name.slice(0,200);say('');go('scan');if(!r&&code.length===8){pend=null;note(`Live read ${code}, but that may be only part of the barcode. Turn it so all the bars show and scan again, or type the numbers under the bars.`);return}note(!r?`Barcode ${code} isn't in the free database. Snap the ingredients and it'll be saved with this barcode.`:r.foreign?`That's ${r.name}, but its ingredients aren't in English. Snap the label.`:`That's ${r.name||'a listed product'}, but nobody added its ingredients. Snap the label.`);return}
   $('q').value='';pend=null;await finish({...make(r,true),barcode:code,cats:r.cats,db:r.db,...old(code)});
 }
 const OUTMSG="That looks like something Live doesn't rate. It covers food, body care and cosmetics. If it's one of those, pick it above and try again.";
@@ -441,23 +470,27 @@ $('scanb').onclick=async()=>{
   note('');say('');hint('Starting the camera');$('live').className='';$('flash').setAttribute('aria-pressed',false);$('zoom').hidden=true;$('zoom').setAttribute('aria-pressed',false);$('zoom').textContent='1x';$('live').showModal();
   try{const Z=await lib(),st=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:1920},height:{ideal:1080}}});if(!$('live').open){st.getTracks().forEach(t=>t.stop());return}
     cam=st;const v=$('vid');v.srcObject=st;await v.play();$('live').classList.add('on');hint('Line up the barcode');$('zoom').hidden=!(can().zoom?.max>=2);
-    const F=Z.BarcodeFormat,h=new Map([[Z.DecodeHintType.TRY_HARDER,true],[Z.DecodeHintType.POSSIBLE_FORMATS,[F.EAN_13,F.UPC_A,F.EAN_8,F.UPC_E]]]),rd=new Z.MultiFormatReader(),c=document.createElement('canvas'),x=c.getContext('2d',{willReadFrequently:true});let last='',n=0,t0=Date.now();
-    while(cam===st){if(v.videoWidth){const part=n++%2?.6:1,w=v.videoWidth*part,g=v.videoHeight*part,k=Math.min(1,900/Math.max(w,g));c.width=w*k;c.height=g*k;x.drawImage(v,(v.videoWidth-w)/2,(v.videoHeight-g)/2,w,g,0,0,c.width,c.height);
-        let t='';try{const d=rd.decode(new Z.BinaryBitmap(new Z.HybridBinarizer(new Z.HTMLCanvasElementLuminanceSource(c))),h);t=okCode(d.getBarcodeFormat()===F.UPC_E?Z.UPCEReader.convertUPCEtoUPCA(d.getText()):d.getText())}catch{}
-        if(t&&t===last){$('live').classList.add('got');hint('Got it');navigator.vibrate?.(40);await new Promise(r=>setTimeout(r,350));if(cam!==st)return;stopCam();run(()=>byCode(t));return}if(t)last=t}
-      if(Date.now()-t0>9000){t0=Infinity;hint('Still looking. Hold it a hand away, flat, with no glare')}
-      await new Promise(r=>setTimeout(r,120))}
+    if(!globalThis.barsFrom)await RD.tag('bars.js');st.getVideoTracks()[0]?.applyConstraints?.({advanced:[{focusMode:'continuous'}]}).catch(()=>{});
+    const F=Z.BarcodeFormat,h=new Map([[Z.DecodeHintType.TRY_HARDER,true],[Z.DecodeHintType.POSSIBLE_FORMATS,[F.EAN_13,F.UPC_A,F.EAN_8,F.UPC_E]]]),rd=new Z.MultiFormatReader(),c=document.createElement('canvas'),x=c.getContext('2d',{willReadFrequently:true}),seen=new Map();let n=0,t0=Date.now(),told=t0,long=0;
+    while(cam===st){if(v.videoWidth){const own=n%3!==2,part=n++%2?.6:1,w=v.videoWidth*part,g=v.videoHeight*part,k=Math.min(1,(own?1280:900)/Math.max(w,g));c.width=w*k;c.height=g*k;x.drawImage(v,(v.videoWidth-w)/2,(v.videoHeight-g)/2,w,g,0,0,c.width,c.height);
+        let t='',see=null;if(own){see=barsFrom(c,{ms:60,spots:3,round:n%4>1});t=okCode(see.code);if(see.maybe)long++}else try{const d=rd.decode(new Z.BinaryBitmap(new Z.HybridBinarizer(new Z.HTMLCanvasElementLuminanceSource(c))),h);t=okCode(d.getBarcodeFormat()===F.UPC_E?Z.UPCEReader.convertUPCEtoUPCA(d.getText()):d.getText());if(t&&(d.getBarcodeFormat()===F.UPC_E||d.getBarcodeFormat()===F.EAN_8))t='~'+t}catch{}
+        // Two reads that agree. Short codes need more, because part of a long barcode on a curved bottle can pass for one.
+        if(t){const id=same(t),q=(seen.get(id)||0)+1,short=t[0]==='~';seen.set(id,q);const other=Math.max(0,...[...seen].filter(([k])=>k!==id&&k.replace(/\D/g,'').length>8).map(e=>e[1]));if(short?q>=5&&long<3&&Date.now()-t0>1800:q>=2+other){t=t.replace('~','');$('live').classList.add('got');hint('Got it');navigator.vibrate?.(40);await new Promise(r=>setTimeout(r,350));if(cam!==st)return;stopCam();run(()=>byCode(t));return}}
+        // Say what would help, based on what the camera sees.
+        if(see&&Date.now()-told>3500){told=Date.now();const lit=$('flash').getAttribute('aria-pressed')==='true';hint(see.light<55&&!lit?'It\'s dark here. Try the flash':see.glare>.1?'Too much glare. Tilt it a little':long>2?'Almost. Turn it so all the bars show, and hold still':'Still looking. Hold it a hand away and keep it flat')}}
+      await new Promise(r=>setTimeout(r,60))}
   }catch(e){if(!$('live').open)return;cam?.getTracks().forEach(t=>t.stop());cam=null;$('live').className='off';$('livem').textContent=e?.name==='NotAllowedError'?'The camera is blocked. Allow it in your browser settings, or use a photo.':"The camera didn't start. Use a photo or type the number."}
 };
 $('bar').onchange=e=>{const f=e.target.files[0];e.target.value='';stopCam();if(f)run(async()=>{
   say('Reading the barcode.');let b;try{b=await shrink(f)}catch{say("Couldn't open that photo. Try again.");return}
-  let c='';try{c=await bars(b)}catch{}
+  let c='';try{c=await RD.findBars(b,okCode)||await bars(b)}catch{}
   if(!c){say("Couldn't read that barcode. Get closer, avoid glare, or type the number.");return}
   await byCode(c)})};
 
 // Healthier swaps: only looked up on tap. The search brings back ingredients, the rulebook scores them.
-const sw={},SV=()=>`4 ${LC.lead(goals)} ${organic}`; // Look again when what matters to you changes.
+const sw={},SV=()=>`5 ${LC.lead(goals)} ${organic}`; // Look again when what matters to you changes.
 async function swaps(x){
+  if(x.water)return;
   if(sw[x.id]==='busy')return;sw[x.id]='busy';drawSwaps();
   try{const need=organic,l=(await RD.swaps(x,ctx(),need)).map(i=>({...make(i,true),barcode:i.barcode,cats:i.cats,db:i.db,score:i.score,health:i.health,safety:i.safety,clean:i.clean,orgText:i.orgText,pick:i.pick,...(i.away?{away:true}:{}),type:i.type,url:i.sources[0]?.url||''}));
     const now=scans.find(s=>s.id===x.id);delete sw[x.id];
@@ -466,14 +499,18 @@ async function swaps(x){
     if(slow)setTimeout(()=>{if(cur?.id===x.id&&view==='item'&&sw[x.id]!=='busy')swaps(cur)},62000)}
   drawSwaps();
 }
+// Why this one is better, in plain facts from the two labels.
+const reasons=(x,i)=>LC.compare(x.blank?x:LC.score(x,ctx()),LC.score(i,ctx()));
+const whyBox=(x,i,open)=>{const k=reasons(x,i);return k.good.length||k.bad.length?`<details class="why"${open?' open':''}><summary>Why this swap matters</summary><ul>${k.good.map(g=>`<li><b>${esc(g.s)}</b> ${esc(g.why)}</li>`).join('')}${k.bad.map(g=>`<li class="bad"><b>Heads up: ${esc(g.s[0].toLowerCase()+g.s.slice(1))}</b> ${esc(g.why||'')}</li>`).join('')}</ul>${k.year?`<p class="yr">${esc(k.year)}</p>`:''}</details>`:''};
 const goog=x=>{const org=organic?'certified organic ':'clean ',q=org+(x.type||x.category.toLowerCase());return`<p style="margin-top:10px"><a href="https://www.google.com/search?q=${encodeURIComponent(q)}">Search the web for ${esc(q)}</a></p>`};
 function drawSwaps(){
   const o=$('sw'),x=cur;if(!o||!x)return;
   if(x.fresh){o.innerHTML=x.name==='Water'?'':`<h3>${x.fresh===2?'Picking a good one':'Your organic pick'}</h3><p>${x.fresh===2?'The USDA has no organic seal for seafood. Check where it was caught or farmed, and the shop\'s sustainability label.':`Get the organic version. It's the same food, grown or raised under USDA organic rules. Look for the green and white USDA Organic seal.`}</p>`;return}
+  if(x.water){o.innerHTML=`<h3>Nothing to swap</h3><p>It's water, and that's the best drink there is. To see what's in the water itself, look here:</p><p><a href="https://www.ewg.org/tapwater/">Tap water by ZIP code</a></p><p><a href="https://www.epa.gov/ccr">EPA water reports for your city</a></p><p><a href="https://www.google.com/search?q=${encodeURIComponent(x.name+' water quality report')}">Search this brand's water quality report</a></p>`;return}
   const st=sw[x.id],l=x.swaps,want=organic;
   const kinds=[...new Set(RD.TYPES.filter(t=>RD.skin(x.category)?RD.skin(t[1]):t[1]===x.category).map(t=>t[0]))].sort();
   o.innerHTML=`<h3>${(t=>t[0].toUpperCase()+t.slice(1))((want?'Organic and ':'')+(LC.lead(goals)==='health'&&x.category==='Food'?'healthier':'cleaner')+' picks')}</h3>`+(st==='busy'?'<p role="status">Finding picks.</p>':
-    (l?.length?l.map((i,n)=>`<div class="sw ${col(top1(i))}"><strong>${top1(i)}</strong><div><b>${esc(i.name)}</b><p class="pk ${/^Organic/.test(i.pick)?'Good':'Watch'}">${esc(i.pick||'')}${x.blank?'':top1(i)>top1(x)?', scores higher':top1(i)===top1(x)?', same score':', scores lower'}</p>${i.away?'<p class="small">May not be sold in the US</p>':''}${both(i)?`<p class="small">${both(i)}</p>`:''}${LC.more(i,wants).filter(m=>m.p>=10).map(m=>`<p class="small">${m.name}: ${m.p}% of a day</p>`).join('')}</div>${pic(i.img,'tn')}<div class="two"><button type="button" data-n="${n}">See why</button><button type="button" data-g="${n}">${groc.some(g=>g.name===i.name&&!g.done)?'On your list':'Add to list'}</button></div></div>`).join('')+(want&&!l.some(i=>/^Organic/.test(i.pick))?'<p class="small" style="margin-top:8px">No organic one turned up in the free lists.</p>':''):
+    (l?.length?l.map((i,n)=>`<div class="sw ${col(top1(i))}"><strong>${top1(i)}</strong><div><b>${esc(i.name)}</b><p class="pk ${/^Organic/.test(i.pick)?'Good':'Watch'}">${esc(i.pick||'')}${x.blank?'':top1(i)>top1(x)?', scores higher':top1(i)===top1(x)?', same score':', scores lower'}</p>${i.away?'<p class="small">May not be sold in the US</p>':''}${both(i)?`<p class="small">${both(i)}</p>`:''}${LC.more(i,wants).filter(m=>m.p>=10).map(m=>`<p class="small">${m.name}: ${m.p}% of a day</p>`).join('')}</div>${pic(i.img,'tn')}${whyBox(x,i,!n)}<div class="two"><button type="button" data-n="${n}">See its score</button><button type="button" data-g="${n}">${groc.some(g=>g.name===i.name&&!g.done)?'On your list':'Add to list'}</button></div></div>`).join('')+(want&&!l.some(i=>/^Organic/.test(i.pick))?'<p class="small" style="margin-top:8px">No organic one turned up in the free lists.</p>':''):
       st?`<p>${esc(st)}</p>`:l?`<p>Nothing cleaner turned up${want?', and no certified organic one':''}. ${want?'Look for a USDA Organic or COSMOS seal.':''}</p>`:x.type||x.cats?.length?'<p>Tap Look again to find some.</p>':'<p>Pick what kind of product it is and it will find some.</p>')
     +`<details class="more"${l?.length?'':' open'}><summary>Look for something else</summary><label>Kind of product<select id="kind"><option value="">Pick one</option>${kinds.map(t=>`<option${t===x.type?' selected':''}>${t}</option>`).join('')}</select></label>${x.type||x.cats?.length?'<button type="button" id="swgo" style="margin-top:10px">Look again</button>':''}${goog(x)}</details>`);
   if($('kind'))$('kind').onchange=async()=>{const y={...cur,type:$('kind').value,kset:1};delete y.swaps;cur=y;put(y);await save(y);if(y.type)swaps(y);else drawSwaps()};
@@ -525,7 +562,7 @@ $('go').onclick=()=>run(async()=>{
     say('Searching the free database.');const l=await RD.search(q,cat);say('');
     if(!l.length){note("Nothing found for that name. Snap or paste the ingredients, and it'll be saved under this name.");return}
     remember(q);pickList(l);return}
-  const text=[];let fr=null,nut='';
+  const text=[],seenT=[];let fr=null,nut='';
   // A barcode in any of the photos is the fastest way to know exactly what it is.
   if(im.length&&!pend&&!typed)for(const p of pics){say('Looking for a barcode.');const code=await RD.findBars(p.full,okCode).catch(()=>'');if(!code)continue;
     const have=kept(code);if(have){clearPics();$('q').value='';say('');cur=have;show(true);return}
@@ -535,16 +572,18 @@ $('go').onclick=()=>run(async()=>{
 
   for(let i=0;i<im.length;i++){const of=im.length>1?` (photo ${i+1} of ${im.length})`:'',p=pics[i];say(`Reading${of}. The first time takes longer.`);
     if(p.crop){text.push(await RD.photo(im[i],cat,(n,k)=>say(`Reading${of}: ${k}%`)));p.label=true;continue}
-    const l=await RD.look(p.full,cat,(what,k)=>say(`${what}${of}: ${k}%`));if(l.label){p.label=true;if(l.text)text.push(l.text);if(l.nut)nut+='\n'+l.nut;continue}
+    const l=await RD.look(p.full,cat,(what,k)=>say(`${what}${of}: ${k}%`));seenT.push(l.all||'');if(l.label){p.label=true;if(l.text)text.push(l.text);if(l.nut)nut+='\n'+l.nut;continue}
     const f=await RD.front(p.full,(n,k)=>say(`Reading the name${of}: ${k}%`));fr=fr?{...fr,name:fr.name||f.name,text:fr.text+' '+f.text,type:fr.type||f.type,category:fr.category||f.category,seal:fr.seal||f.seal,nongmo:fr.nongmo||f.nongmo,certs:[...fr.certs,...f.certs]}:f}
   const shot=(pics.find(p=>!p.label)||pics[0])?.mini||'';
   if(typed)text.push(im.length||/ingredients?\s*:/i.test(typed)?typed:'Ingredients: '+typed);
   const want=cat!=='Auto'?cat:pend?.category||fr?.category||'Auto',r=text.length?RD.parse(text.join('\n'),want,im.length>0):{list:[],category:want};
   if(nut){const n=RD.nutrition(nut);r.facts={...r.facts,...Object.fromEntries(Object.entries(n).filter(([,v])=>v!=null))};if(want==='Auto'&&r.category!=='Food'&&!RD.skin(r.category))r.category='Food'}
-  if((fr||pend?.name)&&!r.list.length){const n=q||pend?.name||fr.name;say('Looking it up.');const l=n?await RD.search(n,want).catch(()=>[]):[];say('');$('q').value=n;
+  if((fr||pend?.name)&&!r.list.length&&!RD.plainWater((fr?.text||'')+' '+(pend?.name||'')).length){const n=q||pend?.name||fr.name;say('Looking it up.');const l=n?await RD.search(n,want).catch(()=>[]):[];say('');$('q').value=n;
     if(l.length){pickList(l,fr);return}note(n?`It read "${n}" on the front but found no match. Fix the name and tap Rate it, or add a photo of the back.`:"Couldn't read the front. Type the name, or add a photo of the ingredients.");return}
   if(RD.OUT(r.category)){say('');note(OUTMSG);return}
-  if(!r.list.length){say('');note(!im.length?"Couldn't find ingredients in that text. Paste just the ingredients list, with commas.":"Couldn't read any ingredients. Tap Crop on the photo and box them, or copy the text from your Photos app and paste it.");return}
+  // A water bottle has no ingredients list. If the label says spring or purified water and nothing about flavor, that's what it is.
+  if(im.length&&!typed&&r.list.filter(n=>LC.find('Food',n)&&!/water|mountain|spring|source/i.test(n)).length<2){const w=RD.plainWater([q,fr?.name,fr?.text,...text,...seenT].join(' ').replace(/not a significant source[^.]*/ig,'').replace(/nutrition facts/ig,''));if(w.length&&!(r.facts?.calories>5)){r.list=w;r.category='Food';r.facts={...r.facts};if(fr&&!fr.type)fr.type='water'}}
+  if(!r.list.length||(im.length&&!typed&&!r.list.some(n=>LC.find(r.category,n)))){const bad=im.length?await RD.clarity(pics[0].full):'';say('');if(bad){note({dark:"That photo is too dark to read. Turn on a light or use the flash, and try again.",glare:"There's too much glare on that one. Tilt it away from the light and try again.",blurry:"That photo came out blurry. Hold still, get a little closer, and try again."}[bad]+' Or paste the ingredients instead.');return}note(!im.length?"Couldn't find ingredients in that text. Paste just the ingredients list, with commas.":"Couldn't read any ingredients. Tap Crop on the photo and box them, or copy the text from your Photos app and paste it.");return}
   clearPics();$('q').value='';$('paste').value='';
   const p=pend;pend=null;const kind=p?.type||fr?.type||RD.type(q,r.category)||(RD.skin(r.category)?RD.type(text.join(' '),r.category):''),x=make({...r,type:kind,img:shot||p?.img,nongmo:!!(fr?.nongmo||/non.?gmo/i.test(text.join(' '))),seal:r.seal||fr?.seal,certs:[...new Set([...(r.certs||[]),...(fr?.certs||[])])],name:(okCode(q)?'':q)||p?.name||fr?.name||(kind?kind[0].toUpperCase()+kind.slice(1):`${cat!=='Auto'?cat:RD.sort(r.category,kind,r.list)} label`)+`, ${new Date().toLocaleDateString(undefined,{month:'short',day:'numeric'})}`},false);if(fr&&!p&&!okCode(q))RD.search(q||fr.name,r.category).then(l=>{if(!l.length)return;is[x.id]=l.slice(0,4);if(cur?.id===x.id&&view==='item')drawIs()}).catch(()=>{});
   if(p)for(const[k,v]of Object.entries(p.facts||{}))if(x.facts[k]==null&&v!=null)x.facts[k]=v;
@@ -552,7 +591,7 @@ $('go').onclick=()=>run(async()=>{
 });
 async function save(x){try{if(!db)throw 0;await db.doc('scans/'+x.id).set(JSON.parse(JSON.stringify(x)));return true}catch{say("Rated, but it couldn't be saved to your shelf.")}}
 const put=x=>{scans=[x,...scans.filter(s=>s.id!==x.id)];drawList()};
-async function finish(x,quiet){x=LC.score({...x,type:x.fresh?'':x.type||RD.type(x.name,x.category)},ctx());cur=x;say('');put(x);show(!quiet);const r=await save(x);if(!x.swaps&&(x.type||x.cats?.length))swaps(x);return r}
+async function finish(x,quiet){x=LC.score({...x,type:x.fresh?'':x.type||RD.kind(x.name,x.category)},ctx());cur=x;say('');put(x);show(!quiet);const r=await save(x);if(!x.swaps&&(x.type||x.cats?.length))swaps(x);return r}
 // "Is this it?" matches from the front photo
 const is={};
 function drawIs(){const o=$('is'),x=cur,l=x&&is[x.id];if(!o)return;o.innerHTML=l?`<div class="lab is"><b>Is it one of these?</b> Tap it to get the right name and barcode.${l.map((p,i)=>`<button type="button" data-i="${i}">${pic(p.img,'tn')}<span>${esc(p.name)}</span></button>`).join('')}<button type="button" data-i="no">None of these</button></div>`:'';
@@ -579,7 +618,7 @@ function show(top){
   const why=i=>`<div class="ing"><header><b>${esc(i.name)}</b><span class="tag ${esc(i.rating)}">${esc(i.rating)}</span></header><p>${esc(i.why)}${i.evidence?` <span class="ev">${{Strong:'Strong evidence.',Limited:'Limited evidence.','Mostly hype':'Mostly hype.'}[i.evidence]||''}</span>`:''}</p></div>`;
   const all=x.ingredients||[],bad=all.filter(i=>/Avoid|Watch/.test(i.rating)),rest=all.filter(i=>!bad.includes(i)),us=LC.fda(x),eu=LC.eu(x),hd=LC.heads(x),hf=x.health!=null&&LC.lead(goals)==='health';
   o.innerHTML=`<button id="close" class="bk"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 3L5 9l6 6"/></svg>Back</button>
-  ${pic(x.img,'big')}<h2>${esc(x.name)}</h2><p class="small">${esc(x.category)}. ${x.fresh?`Numbers are for ${esc(x.per)}.`:x.own?"From Live's own list.":x.basis==='web'?x.barcode?'Found by barcode.':'Found online.':'Read from the label.'}</p>
+  ${pic(x.img,'big')}<h2>${esc(x.name)}</h2><p class="small">${esc(x.category)}. ${x.fresh?`Numbers are for ${esc(x.per)}.`:x.own?"From Live's own list.":x.basis==='web'?x.barcode?`Found by barcode.${(y=>y?` These numbers are from the ${y} label. If yours says something different, fix it under What it read.`:'')(/label from (\d{4})/.exec(x.sources?.[0]?.title||'')?.[1])}`:'Found online.':'Read from the label.'}</p>
   ${x.orgText?`<p class="org ${esc(x.level)}">${esc(x.orgText)}</p>`:''}${x.nongmo&&x.level!=='certified'?'<p class="small" style="margin-top:6px">Non-GMO is not the same as organic. It says nothing about pesticides.</p>':''}
   <div id="is"></div>
   ${(l=>l.length?`<div class="warn"><b>On your avoid list:</b> ${l.map(i=>esc(i.name)).join(', ')}</div>`:'')(all.filter(i=>i.why.startsWith('On your avoid')))}
@@ -595,7 +634,7 @@ function show(top){
   <form class="row" id="fnew" hidden style="margin-top:8px"><input id="fnewn" type="text" maxlength="40" aria-label="New folder name" placeholder="Folder name"><button>Save</button></form>
   ${moreOf(x)}
   ${nutr(x)}
-  <h3>What stands out</h3>${bad.length?bad.map(why).join(''):`<p>${all.length?'Nothing to worry about in here.':'Nothing matched yet.'}</p>`}
+  <h3>What stands out</h3>${bad.length?bad.map(why).join(''):`<p>${all.length||x.water?'Nothing to worry about in here.':'Nothing matched yet.'}</p>`}
   ${rest.length?`<details class="more"><summary>${bad.length?'The rest':'What\'s in it'} (${rest.length} fine or good)</summary>${rest.map(why).join('')}</details>`:''}
   ${x.unr?.length?`<p class="small" style="margin-top:10px"><b>Known, not rated yet:</b> ${x.unr.map(esc).join(', ')}. These don't count in the score.</p>`:''}
   ${euBox(x,eu)}
@@ -649,25 +688,26 @@ const art=(ring,inside)=>`<svg class="bd" viewBox="0 0 64 64" aria-hidden="true"
 const BADGES={
   first:{name:'First Scan',how:'Check your first product',won:'You checked your first product.',svg:art('#1b7a4b','<path d="M19 24v18M24 24v18M28 24v18M34 24v18M38 24v18M44 24v18" stroke="#17382b" stroke-width="2.600"/><path d="M15 33h34" stroke="#ff7f5c" stroke-width="3" stroke-linecap="round"/>')},
   swap:{name:'Good Swap',how:'Add a better pick to your list',won:'You traded something for a better pick.',svg:art('#ff9f5c','<path d="M18 28a15 15 0 0 1 26-5M46 36a15 15 0 0 1-26 5" stroke="#1b7a4b" stroke-width="4" stroke-linecap="round" fill="none"/><path d="M47 16v10H37zM17 48V38h10z" fill="#1b7a4b"/><path d="M32 27c-4-3-8-1-7.500 5 .5 5 4 8 6 8 1 0 1-.5 1.500-.5s.5.5 1.500.5c2 0 5.500-3 6-8 .5-6-3.500-8-7.500-5z" fill="#f0553d"/><path d="M32 27q0-3 2-5" stroke="#7a4b32" stroke-width="2" stroke-linecap="round" fill="none"/>')},
-  cart:{name:'Clean Cart',how:'5 scored items on your list, all 7 or better',won:'5 or more scored items on your list, and all of them are green.',svg:art('#4d8fd1','<path d="M15 21h5l5 20h18l5-14H22" stroke="#17382b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"/><circle cx="28" cy="47" r="3" fill="#17382b"/><circle cx="41" cy="47" r="3" fill="#17382b"/>'+[[27,35],[34,31]].map(([x,y])=>`<g transform="translate(${x} ${y})">${LEAF}</g>`).join(''))}};
+  cart:{name:'Clean Cart',how:'5 scored items on your list, all 7 or better',won:'5 or more scored items on your list, and all of them are green.',svg:art('#4d8fd1','<path d="M15 21h5l5 20h18l5-14H22" stroke="#17382b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"/><circle cx="28" cy="47" r="3" fill="#17382b"/><circle cx="41" cy="47" r="3" fill="#17382b"/>'+[[27,35],[34,31]].map(([x,y])=>`<g transform="translate(${x} ${y})">${LEAF}</g>`).join(''))},
+  lists:{name:'List Pro',how:'Make 10 lists with 3 or more things on each',won:'You made 10 lists. You shop with a plan.',svg:art('#8b6bc9','<rect x="20" y="16" width="24" height="32" rx="4" fill="#fff" stroke="#17382b" stroke-width="3"/><path d="M27 13h10v6H27z" fill="#17382b"/><path d="M25 27l2 2 3-4M25 35l2 2 3-4M25 43l2 2 3-4" stroke="#1b7a4b" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M34 28h6M34 36h6M34 43h6" stroke="#17382b" stroke-width="2.6" stroke-linecap="round"/>')}};
 // The list's scored items. Things you typed in by hand have no score, so they don't count for or against you.
-const cart=()=>groc.map(g=>{const s=gscan(g);return s?s.blank?null:top1(s):g.score}).filter(n=>n!=null).map(num);
+const LISTS=10,cart=()=>groc.map(g=>{const s=gscan(g);return s?s.blank?null:top1(s):g.score}).filter(n=>n!=null).map(num);
 function drawB(){if(!badges)return;const c=cart(),good=c.filter(n=>n>=7).length;$('badges').innerHTML=Object.entries(BADGES).map(([k,b])=>{const at=badges[k];
-  return`<div>${at?b.svg:b.svg.replace('class="bd"','class="bd no"')}<b>${b.name}</b><span>${at?'Earned '+new Date(at).toLocaleDateString('en-US',{month:'short',day:'numeric'}):k==='cart'&&good?`${b.how}. ${Math.min(good,5)} of 5 so far${c.length>good?`, ${c.length-good} to swap`:''}.`:b.how+'.'}</span></div>`}).join('')}
+  return`<div>${at?b.svg:b.svg.replace('class="bd"','class="bd no"')}<b>${b.name}</b><span>${at?'Earned '+new Date(at).toLocaleDateString('en-US',{month:'short',day:'numeric'}):k==='lists'&&made?`${b.how}. ${Math.min(made,LISTS)} of ${LISTS} so far.`:k==='cart'&&good?`${b.how}. ${Math.min(good,5)} of 5 so far${c.length>good?`, ${c.length-good} to swap`:''}.`:b.how+'.'}</span></div>`}).join('')}
 const party=[];let on=false;
 async function cheer(){if(on)return;on=true;while(party.length){while(document.documentElement.matches('.new,.open')||$('live').open)await wait(300);
-  const b=BADGES[party.shift()];$('won').innerHTML=`<button type="button">${b.svg}<span>You earned a badge<b>${b.name}</b>${b.won}</span></button>`;const w=$('won').firstChild;
+  const b=BADGES[party.shift()];$('won').innerHTML=`<button type="button">${b.svg}<span>You won a trophy<b>${b.name}</b>${b.won}</span></button>`;const w=$('won').firstChild;
   await Promise.race([wait(5000),new Promise(r=>w.onclick=r)]);w.classList.add('out');await wait(calm?0:250);$('won').innerHTML=''}on=false}
 async function award(k){if(!badges||badges[k])return;const was=badges;badges={...badges,[k]:Date.now()};
   try{await db.doc('prefs/badges').set(badges)}catch{badges=was;return} // phone is full: try again next time
   drawB();party.push(k);cheer()}
-async function checkB(){if(!badges||!db)return;drawB();if(scans.some(s=>s.list&&!s.blank))await award('first');const c=cart();if(c.length>=5&&c.every(n=>n>=7))await award('cart')}
+async function checkB(){if(!badges||!db)return;drawB();if(scans.some(s=>s.list&&!s.blank))await award('first');const c=cart();if(c.length>=5&&c.every(n=>n>=7))await award('cart');if(made>=LISTS){await award('lists')}else if(listsIn){await countL();if(made)drawB();if(made>=LISTS)await award('lists')}}
 // Was this pick really better than what they had?
 const swapped=(x,i)=>{if(x&&i&&!x.blank&&(top1(i)>top1(x)||(/^Organic/.test(i.pick||'')&&!['certified','some'].includes(x.level)&&top1(i)>=top1(x))))award('swap')};
 // ---------- grocery list ----------
 // Store sections, in walking order. First match wins.
 // These would trip the rules below: watermelon isn't water, eggplant isn't eggs.
-const AISLES=[['Pantry',/(peanut|almond|cashew|nut|seed) butter|black pepper|(coconut|peanut|sesame) (oil|flour)|canned/],['Fruit and veggies',/watermelon|eggplant|butternut|buttercup|(bell|chili|hot|red|green|sweet|jalape.o|poblano|habanero) peppers?$|^peppers?$|green beans|sweet corn|coconuts?$|water chestnut|snow peas|snap peas|^peas$|beets?$|radish|cauliflower|sprouts|artichoke/],['Frozen',/frozen|ice cream|popsicle/],['Body care and beauty',/soap|shampoo|conditioner|lotion|deodorant|toothpaste|mouthwash|sunscreen|body wash|lip |makeup|mascara|lipstick|razor/],
+const AISLES=[['Snacks',/gumm(y|ies)|fruit (snacks?|chews|leather)/],['Drinks',/\bcola\b|coca-?cola|\bpepsi\b|sprite\b/],['Pantry',/\bmac(aroni)?( (&|and|n|'n'?) |'?n'? ?)cheese/],['Meat and fish',/\bham$/],['Pantry',/(peanut|almond|cashew|nut|seed) butter|black pepper|(coconut|peanut|sesame) (oil|flour)|canned/],['Fruit and veggies',/watermelon|eggplant|butternut|buttercup|(bell|chili|hot|red|green|sweet|jalape.o|poblano|habanero) peppers?$|^peppers?$|green beans|sweet corn|coconuts?$|water chestnut|snow peas|snap peas|^peas$|beets?$|radish|cauliflower|sprouts|artichoke/],['Frozen',/frozen|ice cream|popsicle/],['Body care and beauty',/soap|shampoo|conditioner|lotion|deodorant|toothpaste|mouthwash|sunscreen|body wash|lip |makeup|mascara|lipstick|razor/],
   ['Drinks',/juice|water|soda|coffee|\btea\b|kombucha|lemonade|gatorade|energy drink/],['Snacks',/chips|cracker|cookie|popcorn|pretzel|candy|chocolate|granola bar|protein bar|dried|jerky|nuts?\b|almonds|cashews|pistachio|walnuts|pecans|trail mix|rice cakes?|pumpkin seeds/],
   ['Pantry',/peanut butter|nut butter|almond butter|sauce|canned|broth|soup|rice|pasta|noodle|beans|lentil|oats|oatmeal|cereal|granola|flour|sugar|honey|syrup|\boil\b|vinegar|spice|salt|\bseasoning|chickpeas|quinoa|chia|salsa|ketchup|mustard|mayo|dressing|jam|jelly|nutritional yeast|sardines|grains/],
   ['Dairy and eggs',/milk|cheese|yogurt|butter|egg|cream|kefir|tofu/],['Meat and fish',/chicken|beef|turkey|pork|steak|bacon|sausage|fish|salmon|tuna|trout|shrimp|crab|clams|oysters|lamb|hot dog|ham\b/],['Bread',/bread|bagel|bun|tortilla|muffin|\broll|pita|wrap/],
@@ -675,31 +715,91 @@ const AISLES=[['Pantry',/(peanut|almond|cashew|nut|seed) butter|black pepper|(co
 const ORDER=['Fruit and veggies','Bread','Meat and fish','Dairy and eggs','Pantry','Snacks','Drinks','Frozen','Body care and beauty','Other'];
 const aisle=(n,x)=>x&&RD.skin(x.category)?'Body care and beauty':AISLES.find(([,r])=>r.test(n.toLowerCase()))?.[0]||'Other';
 const gid=()=>'g'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-async function putG(g){try{await db.doc('groc/'+g.id).set(g);return true}catch{say("Couldn't save your list. Try again.")}}
+// ---------- more than one list ----------
+// Every item remembers which list it's on. Older items without one belong to the first list.
+let allg=[],lists=[{id:'main',name:'My list'}],lid='main',made=0;
+const here=g=>(lists.some(l=>l.id===g.list)?g.list:lists[0].id)===lid,lnow=()=>lists.find(l=>l.id===lid)||lists[0];
+const saveL=async()=>{try{await db.doc('prefs/lists').set({lists,on:lid,made});return true}catch{say("Couldn't save your lists. Try again.");return false}};
+const sortG=()=>{if(!lists.some(l=>l.id===lid))lid=lists[0].id;groc=allg.filter(here)};
+// A list counts for the badge once it has had 3 things on it. Deleting it later doesn't take that away.
+async function countL(){let n=0;for(const l of lists)if(!l.ok&&allg.filter(g=>(lists.some(x=>x.id===g.list)?g.list:lists[0].id)===l.id).length>=3){l.ok=true;n++}if(n){made+=n;await saveL()}}
+function openL(id){lid=id;fxn++;fx=null;cleared=[];$('newl').hidden=true;$('ledit').open=false;askD=0;sortG();drawG();drawF();checkB()}
+let askD=0;
+function drawL(){const c=id=>allg.filter(g=>!g.done&&(lists.some(l=>l.id===g.list)?g.list:lists[0].id)===id).length;
+  $('lname').textContent=lists.length>1?lnow().name:'Grocery list';$('lists').innerHTML=lists.map(l=>`<button type="button" data-l="${esc(l.id)}" aria-pressed="${l.id===lid}">${esc(l.name)}${c(l.id)?` (${c(l.id)})`:''}</button>`).join('')+'<button type="button" data-l="+">New list</button>';
+  if(document.activeElement!==$('renln'))$('renln').value=lnow().name;$('dell').hidden=lists.length<2;$('dell').textContent=askD?'Tap again to delete it':groc.length?`Delete this list and its ${pl(groc.length,'item')}`:'Delete this list'}
+$('lists').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.l==='+'){$('newl').hidden=!$('newl').hidden;if(!$('newl').hidden)$('newln').focus();return}openL(b.dataset.l);saveL()};
+$('newl').onsubmit=async e=>{e.preventDefault();const n=$('newln').value.replace(/\s+/g,' ').trim();if(!n||!db)return;const h=lists.find(l=>l.name.toLowerCase()===n.toLowerCase());if(h){$('newln').value='';openL(h.id);return}
+  if(lists.length>=50){say('That\'s 50 lists. Delete one to make room.');return}const was=[lists,lid],id='l'+Date.now().toString(36);lists=[...lists,{id,name:n}];lid=id;if(!await saveL()){[lists,lid]=was;return}$('newln').value='';openL(id);$('lists').querySelector('[aria-pressed=true]')?.scrollIntoView({block:'nearest',inline:'center'})};
+$('renl').onsubmit=async e=>{e.preventDefault();const n=$('renln').value.replace(/\s+/g,' ').trim();if(!n)return;const was=lists;lists=lists.map(l=>l.id===lid?{...l,name:n}:l);if(!await saveL())lists=was;$('renln').blur();drawL()};
+$('dell').onclick=async()=>{if(lists.length<2)return;if(!askD){askD=1;drawL();return}const id=lid,gone=groc;try{for(const g of gone)await db.doc('groc/'+g.id).delete()}catch{say("Couldn't delete it. Try again.");return}lists=lists.filter(l=>l.id!==id);openL(lists[0].id);saveL()};
+async function putG(g){g={...g,list:lists.some(l=>l.id===g.list)?g.list:lid};try{await db.doc('groc/'+g.id).set(g);return true}catch{say("Couldn't save your list. Try again.")}}
 async function addG(n,x){n=n.replace(/\s+/g,' ').trim().slice(0,160);if(!n)return;const h=groc.find(g=>g.name.toLowerCase()===n.toLowerCase());
-  return putG(h?{...h,done:false}:{id:gid(),name:n,done:false,aisle:aisle(n,x),scan:x?.id||'',score:x&&!x.blank?top1(x):null,at:Date.now()})}
+  return putG(h?{...h,done:false}:{id:gid(),name:n,done:false,aisle:aisle(n,x),scan:x?.id||'',bc:x?.barcode||'',score:x&&!x.blank?top1(x):null,at:Date.now()})}
 $('ga').onsubmit=async e=>{e.preventDefault();const l=$('gn').value.split(/[,\n;]/).map(t=>t.trim()).filter(Boolean);if(!l.length)return;for(const n of l)if(!await addG(n[0].toUpperCase()+n.slice(1)))return;$('gn').value='';$('gn').focus()};
 const gscan=g=>g.scan?scans.find(s=>s.id===g.scan):null;
-let cleared=[];
+let cleared=[],fx=null,listsIn=false;
 function drawG(){
+  drawL();
   const left=groc.filter(g=>!g.done).length,has=n=>groc.some(g=>!g.done&&g.name.toLowerCase()===n.toLowerCase());
   $('gs').textContent=!groc.length?'Type a few things with commas between them. Or open anything you scanned and tap Add to list.':left?`${left} left to get.${organic?' Look for the organic seal.':''}`:'All done. Nice work.';
   $('gl').innerHTML=ORDER.filter(a=>groc.some(g=>g.aisle===a)).map(a=>`<section><h3>${a}</h3>${groc.filter(g=>g.aisle===a).sort((x,y)=>x.done-y.done||x.at-y.at).map(g=>{const s=gscan(g),n=s&&!s.blank?top1(s):g.score,sw=s&&!g.done&&top1(s)<7?s.swaps?.[0]:null;
-    return`<div class="gi${g.done?' done':''}" data-id="${esc(g.id)}"><input type="checkbox" id="c${esc(g.id)}" aria-label="Got ${esc(g.name)}"${g.done?' checked':''}><input type="text" id="t${esc(g.id)}" maxlength="160" aria-label="Item name" value="${esc(g.name)}">${n==null?'<span></span>':`<button type="button" class="sc ${col(num(n))}" aria-label="Score ${num(n)} out of 10"${s?'':' disabled'}>${num(n)}</button>`}<button type="button" class="x" aria-label="Remove ${esc(g.name)}">&times;</button>${sw?`<button type="button" class="sg">Swap for ${esc(sw.name)} (${top1(sw)})</button>`:''}</div>`}).join('')}</section>`).join('');
-  $('gb').hidden=!groc.length;$('gclear').disabled=!groc.some(g=>g.done);$('gundo').hidden=!cleared.length;
+    return`<div class="gi${g.done?' done':''}" data-id="${esc(g.id)}"><input type="checkbox" id="c${esc(g.id)}" aria-label="Got ${esc(g.name)}"${g.done?' checked':''}><input type="text" id="t${esc(g.id)}" maxlength="160" aria-label="Item name" value="${esc(g.name)}">${n==null?'<span></span>':`<button type="button" class="sc ${col(num(n))}" aria-label="Score ${num(n)} out of 10"${s||g.bc?'':' disabled'}>${num(n)}</button>`}<button type="button" class="x" aria-label="Remove ${esc(g.name)}">&times;</button>${g.was&&!g.done?`${g.why?`<p class="small gy">${esc(g.why)}</p>`:''}<button type="button" class="sg bk">Swapped from ${esc(g.was.name)}${g.was.score!=null?` (${num(g.was.score)})`:''}. Put it back</button>`:''}${sw?`<button type="button" class="sg">Swap for ${esc(sw.name)} (${top1(sw)})</button>`:''}</div>`}).join('')}</section>`).join('');
+  $('gfix').hidden=!left||!!fx;$('gb').hidden=!groc.length;$('gclear').disabled=!groc.some(g=>g.done);$('gundo').hidden=!cleared.length;
   const again=scans.filter(s=>!s.blank&&top1(s)>=7&&!has(s.name)).sort((a,b)=>top1(b)-top1(a)).slice(0,6),chip=l=>`<div class="chips">${l.map(([n,id])=>`<button type="button" data-n="${esc(n)}" data-s="${esc(id||'')}">${esc(n)}</button>`).join('')}</div>`;
   $('gideas').innerHTML=(again.length?`<h3>Good ones from your shelf</h3>${chip(again.map(s=>[s.name,s.id]))}`:'')+wants.map(k=>{const l=LC.NUT[k][4].split(', ').filter(n=>!has(n)).slice(0,6);return l.length?`<h3>For more ${LC.NUT[k][0].replace(/^[A-Z](?=[a-z])/,m=>k.startsWith('vit')||k==='b12'?m:m.toLowerCase())}</h3>${chip(l.map(n=>[n[0].toUpperCase()+n.slice(1)]))}`:''}).join('');
 }
-$('gl').onchange=async e=>{const g=groc.find(g=>g.id===e.target.closest('.gi')?.dataset.id);if(!g)return;if(e.target.type==='checkbox')await putG({...g,done:e.target.checked});else{const n=e.target.value.trim();if(n&&n!==g.name)await putG({...g,name:n,aisle:aisle(n),scan:'',score:null});else e.target.value=g.name}};
+$('gl').onchange=async e=>{const g=groc.find(g=>g.id===e.target.closest('.gi')?.dataset.id);if(!g)return;if(e.target.type==='checkbox')await putG({...g,done:e.target.checked});else{const n=e.target.value.trim();if(n&&n!==g.name)await putG({...g,name:n,aisle:aisle(n),scan:'',bc:'',was:null,why:'',score:null});else e.target.value=g.name}};
 $('gl').onkeydown=e=>{if(e.key==='Enter'&&e.target.type==='text')e.target.blur()};
 $('gl').onclick=async e=>{const b=e.target.closest('button'),g=b&&groc.find(g=>g.id===b.closest('.gi').dataset.id);if(!g)return;
   if(b.classList.contains('x')){cleared=[g];try{await db.doc('groc/'+g.id).delete()}catch{cleared=[];say("Couldn't remove that. Try again.")}}
-  else if(b.classList.contains('sc')){if(busy)return;cur=gscan(g);if(cur)show(true)}
-  else{const x=gscan(g),i=x?.swaps?.[0];if(i&&await putG({...g,name:i.name,scan:'',score:top1(i)}))swapped(x,i)}};
+  else if(b.classList.contains('sc')){if(busy)return;const s=gscan(g);if(s){cur=s;show(true)}else if(g.bc)run(()=>byCode(g.bc))}
+  else if(b.classList.contains('bk'))await putG({...g,...g.was,was:null,why:''});
+  else{const x=gscan(g),i=x?.swaps?.[0];if(i)await trade(g,x,i)}};
+// Put a pick on the list in place of something else. Remembers what was there, so it can go back.
+const trade=async(g,x,i)=>{const ok=await putG({...g,name:i.name.slice(0,160),scan:'',bc:i.barcode||'',score:top1(i),was:g.was||{name:g.name,scan:g.scan||'',bc:g.bc||'',score:x.blank?null:top1(x)},why:reasons(x,i).good[0]?.s||''});if(ok)swapped(x,i);return ok};
+// ---------- fix my cart ----------
+// Goes down the list and finds something better for each thing that needs it. Nothing changes until you say so.
+let fxn=0;const isOrg=s=>['certified','some'].includes(s.level),orgPick=i=>/^Organic/.test(i.pick||'');
+// What a line on the list really is: something you scanned, a product we can look up, or just a kind of thing, like "chips".
+async function what(g){
+  const s=gscan(g);if(s)return s.fresh?null:s;
+  if(g.bc){const h=scans.find(o=>o.barcode&&same(o.barcode)===same(g.bc)&&!o.blank&&o.list);if(h)return h;const r=await RD.barcode(g.bc).catch(()=>null);if(r?.list.length)return{...LC.score(make(r,true),ctx()),cats:r.cats,db:r.db,type:r.type}}
+  const k=RD.kind(g.name),c=RD.TYPES.find(t=>t[0]===k)?.[1];return k&&k!=='water'&&g.score==null?{id:'',name:g.name,category:c,type:k,list:[],facts:{},cats:[],blank:true}:null}
+async function fixCart(){
+  const n=++fxn,l=groc.filter(g=>!g.done),f={rows:[],good:0,left:[],miss:0,at:0,of:l.length};fx=f;drawG();drawF();$('fix').scrollIntoView({block:'start',behavior:calm?'auto':'smooth'});const used=new Set(groc.map(g=>g.name.toLowerCase()));let off=false;
+  for(const g of l){if(n!==fxn)return;f.at++;drawF();const x=await what(g);if(n!==fxn)return;
+    if(!x){f.left.push(g.name);continue}const was=x.blank?-1:top1(x);
+    if(was>=7&&(!organic||isOrg(x)||x.water||g.was)){f.good++;continue}
+    let p=null;if(x.id&&x.swaps?.length&&x.swv===SV())p=x.swaps;else if(!off)try{p=(await RD.swaps(x,ctx(),organic,true)).map(i=>({...make(i,true),barcode:i.barcode,cats:i.cats,db:i.db,score:i.score,health:i.health,level:i.level,pick:i.pick,...(i.away?{away:true}:{}),type:i.type}))}catch(e){if(e?.code==='offline')off=true}
+    if(n!==fxn)return;if(!p){f.miss++;continue}
+    const o=p.filter(i=>!i.away&&!used.has(i.name.toLowerCase())&&(x.blank?top1(i)>=7:top1(i)>was||(orgPick(i)&&!isOrg(x)&&top1(i)>=was)));
+    if(!o.length){if(was>=7)f.good++;else f.left.push(g.name);continue}
+    used.add(o[0].name.toLowerCase());f.rows.push({g:g.id,x,o,i:0,on:true})}
+  f.ready=true;drawF()}
+const pl=(n,w)=>n+' '+w+(n===1?'':'s');
+function drawF(){
+  const o=$('fix'),f=fx;o.hidden=!f;$('gfix').hidden=!!f||!groc.some(g=>!g.done);if(!f){o.innerHTML='';return}
+  if(f.said){o.innerHTML=`<h3>${esc(f.said)}</h3>${f.more?`<p>${esc(f.more)}</p>`:''}<div class="two">${f.back?'<button type="button" id="fxu">Undo</button>':''}<button type="button" id="fxx">Done</button></div>`;return}
+  if(!f.ready){o.innerHTML=`<h3>Fixing your cart</h3><p role="status">Checking ${f.at} of ${f.of}.</p><button type="button" id="fxx">Stop</button>`;return}
+  const on=f.rows.filter(r=>r.on),sc=on.filter(r=>!r.x.blank),avg=l=>Math.round(l.reduce((a,b)=>a+b,0)/l.length*10)/10,sug=on.reduce((t,r)=>t+reasons(r.x,r.o[r.i]).sugar,0),rest=[f.good?`${f.good} already good.`:'',f.left.length?`Left alone: ${f.left.join(', ')}.`:'',f.miss?`Couldn't check ${pl(f.miss,'item')} right now. Try again in a minute.`:''].filter(Boolean).join(' ');
+  o.innerHTML=!f.rows.length?`<h3>${f.miss?"Couldn't check everything":'Nothing to swap'}</h3><p>${esc(rest||'Your cart looks good.')}</p><button type="button" id="fxx">Done</button>`:
+    `<h3>${pl(f.rows.length,'better pick')} for your cart</h3><p>What goes in and on your body adds up. Here's what changes and why. Nothing moves until you tap the button.</p>${f.rows.map((r,n)=>{const i=r.o[r.i],x=r.x;return`<div class="${r.on?'':'off'}"><p class="from">Instead of ${esc(x.name)}${x.blank?'':` (${top1(x)})`}</p><div class="sw ${col(top1(i))}"><strong>${top1(i)}</strong><div><b>${esc(i.name)}</b><p class="pk ${orgPick(i)?'Good':'Watch'}">${esc(i.pick||'')}</p>${both(i)?`<p class="small">${both(i)}</p>`:''}</div><span></span>${whyBox(x,i,!n)}<div class="two"><label class="ck"><input type="checkbox" data-f="${n}"${r.on?' checked':''}>Swap it</label>${r.o.length>1?`<button type="button" data-o="${n}">Another pick</button>`:''}</div></div></div>`}).join('')}
+    ${sc.length?`<p><b>These go from ${avg(sc.map(r=>top1(r.x)))} to ${avg(sc.map(r=>top1(r.o[r.i])))} on average.</b>${sug>=5?` One serving of each has about ${sug} g less sugar.`:''}</p>`:''}${rest?`<p class="small">${esc(rest)}</p>`:''}<button type="button" id="fxgo" class="main"${on.length?'':' disabled'}>${on.length?`Make ${pl(on.length,'swap')}`:'Pick at least one'}</button><button type="button" id="fxx">Not now</button>`}
+$('gfix').onclick=()=>fixCart();
+$('fix').onchange=e=>{const n=e.target.dataset.f;if(n==null||!fx?.rows)return;fx.rows[n].on=e.target.checked;still(()=>drawF(),`[data-f="${n}"]`)};
+// Redraw without jumping or closing what you opened.
+const still=(draw,sel)=>{const y=scrollY,open=[...$('fix').querySelectorAll('details')].map(d=>d.open);draw();$('fix').querySelectorAll('details').forEach((d,i)=>d.open=open[i]??d.open);if(sel)$('fix').querySelector(sel)?.focus({preventScroll:true});scrollTo(0,y)};
+$('fix').onclick=async e=>{const b=e.target.closest('button');if(!b||!fx)return;
+  if(b.id==='fxx'){fxn++;fx=null;drawG();drawF();return}
+  if(b.dataset.o!=null){const r=fx.rows[b.dataset.o],taken=new Set(fx.rows.filter(q=>q!==r).map(q=>q.o[q.i].name));for(let k=0;k<r.o.length;k++){r.i=(r.i+1)%r.o.length;if(!taken.has(r.o[r.i].name))break}r.on=true;still(()=>drawF(),`[data-o="${b.dataset.o}"]`);return}
+  if(b.id==='fxu'){const l=fx.back;fx.back=null;b.disabled=true;for(const g of l)await putG(g);fx=null;drawG();drawF();return}
+  if(b.id==='fxgo'){b.disabled=true;const back=[];let bad=0;for(const r of fx.rows.filter(r=>r.on)){const g=groc.find(g=>g.id===r.g&&!g.done);if(!g)continue;if(await trade(g,r.x,r.o[r.i]))back.push(g);else{bad++;break}}
+    fx={said:back.length?`${pl(back.length,'swap')} made`:'No swaps made',more:bad?"Your phone couldn't save the rest.":back.length?'Your list is updated. Check the package in the store, since recipes change.':'',back};drawG();drawF();$('fix').focus({preventScroll:true});$('fix').scrollIntoView({block:'start',behavior:calm?'auto':'smooth'})}};
 $('gideas').onclick=e=>{const b=e.target.closest('button');if(b)addG(b.dataset.n,scans.find(s=>s.id===b.dataset.s))};
 $('gclear').onclick=async()=>{const l=groc.filter(g=>g.done);cleared=l;try{for(const g of l)await db.doc('groc/'+g.id).delete()}catch{say("Couldn't clear them all. Try again.")}drawG()};
 $('gub').onclick=async()=>{const l=cleared;cleared=[];for(const g of l)await putG(g);drawG()};
-$('gshare').onclick=async()=>{const t='Grocery list\n'+ORDER.map(a=>[a,groc.filter(g=>g.aisle===a&&!g.done)]).filter(([,l])=>l.length).map(([a,l])=>`\n${a}\n${l.map(g=>'- '+g.name).join('\n')}`).join('\n');
+$('gshare').onclick=async()=>{const t=$('lname').textContent+'\n'+ORDER.map(a=>[a,groc.filter(g=>g.aisle===a&&!g.done)]).filter(([,l])=>l.length).map(([a,l])=>`\n${a}\n${l.map(g=>'- '+g.name).join('\n')}`).join('\n');
   if(navigator.share)try{await navigator.share({text:t});return}catch(e){if(e.name==='AbortError')return}
   try{await navigator.clipboard.writeText(t);say('List copied. Paste it in a text.')}catch{say("Couldn't share from here.")}setTimeout(()=>{if(!busy)say('')},3000)};
 // ---------- USDA key ----------
@@ -750,15 +850,9 @@ $('me').onsubmit=async e=>{e.preventDefault();if(await setMe($('men').value)){sa
 // ---------- the sky ----------
 // Works out sunrise and sunset from the date (they move with the seasons), for a place about as far north as Minnesota.
 // No location needed. Then it picks a look and sets how high the sun sits.
-function sky(){const d=new Date(),y=d.getFullYear(),off=m=>new Date(y,m,1).getTimezoneOffset(),jan=off(0),jul=off(6),R=Math.PI/180;
-  const south=jan<jul,summerTime=jan!==jul&&d.getTimezoneOffset()===Math.min(jan,jul),lat=(south?-35:45)*R;
-  const tilt=-23.44*R*Math.cos(2*Math.PI*((d-new Date(y,0,1))/864e5+10)/365);
-  const half=Math.acos((Math.sin(-.83*R)-Math.sin(lat)*Math.sin(tilt))/(Math.cos(lat)*Math.cos(tilt)))/R/15,noon=12.2+(summerTime?1:0);
-  const up=noon-half,down=noon+half,h=d.getHours()+d.getMinutes()/60;
-  const look=h>=up-.75&&h<11?'dawn':h>=11&&h<down-1?'day':h>=down-1&&h<down+.75?'dusk':'night';
-  const high=Math.max(0,Math.min(1,look==='dawn'?(h-up+.75)/(11-up+.75):look==='dusk'?(down+.75-h)/1.75:1));
+function sky(){const{look,high}=skyNow();
   document.documentElement.dataset.sky=look;$('sun').setAttribute('transform',`translate(${look==='day'?'346 12':look==='dusk'?'284 '+Math.round(146-high*34):'300 '+Math.round(136-high*76)})`);
-  document.querySelector('meta[name=theme-color]').content=getComputedStyle(document.documentElement).getPropertyValue('--sky1').trim()}
+  document.querySelector('meta[name=theme-color]').content=SKY[look]}
 sky();setInterval(()=>{if(!document.hidden)hello()},60000);
 // Greeting and recent products on the front screen
 const hello=()=>{sky();const h=new Date().getHours();$('hello').textContent=(h<5?'Up late?':h<12?'Good morning.':h<17?'Good afternoon.':'Good evening.');const n=me?.name;if(n)$('hello').textContent=$('hello').textContent.replace(/[.?]$/,m=>', '+n+m);$('hello').textContent+=' What are we checking?'};hello();addEventListener('scroll',()=>document.body.classList.toggle('sc',scrollY>12),{passive:true});document.addEventListener('visibilitychange',()=>document.hidden||hello());
@@ -780,14 +874,14 @@ $('list').onclick=e=>{const b=e.target.closest('button');if(b){cur=scans.find(s=
 $('saveav').onclick=async()=>{const v=$('avoid').value.trim();try{if(!db||!prefs)throw 0;await db.doc('prefs/main').set({avoid:v,organic,wants,goals});avoid=v;rescore();$('avmsg').textContent='Saved.'}catch{$('avmsg').textContent="Couldn't save. Try again."}};
 $('avoid').oninput=()=>$('avmsg').textContent='';
 // Rule changes reach what's already on the shelf.
-function rescore(){for(let s of scans.filter(s=>s.list)){const t=!s.kset&&!s.fresh&&RD.type(s.name,s.category);if(t&&t!==s.type)s={...s,type:t,swv:1};if(s.list.some(n=>/^made (of|from|with)$/i.test(n)))s={...s,list:s.list.filter(n=>!/^made (of|from|with)$/i.test(n)),swv:1};const y=LC.score({...s,cv:1,category:!s.cv&&s.category==='Cosmetics'&&s.type?RD.sort(s.category,s.type,s.list):s.category},ctx());if(s.swv===1||y.category!==s.category||y.score!==s.score||y.health!==s.health||y.hwhy!==s.hwhy||y.verdict!==s.verdict||JSON.stringify(y.ingredients)!==JSON.stringify(s.ingredients)){scans=scans.map(o=>o.id===y.id?y:o);if(cur?.id===y.id)cur=y;save(y)}}drawList();if(cur)show()}
+function rescore(){for(let s of scans.filter(s=>s.list)){const k=!s.kset&&!s.fresh&&(!s.type||s.type===RD.type(s.name,s.category))?RD.kind(s.name,s.category):s.type||'';if(k!==(s.type||''))s={...s,type:k,swaps:null,swv:1};if(s.list.some(n=>/^made (of|from|with)$/i.test(n)))s={...s,list:s.list.filter(n=>!/^made (of|from|with)$/i.test(n)),swv:1};const y=LC.score({...s,cv:1,category:!s.cv&&s.category==='Cosmetics'&&s.type?RD.sort(s.category,s.type,s.list):s.category},ctx());if(s.swv===1||y.category!==s.category||y.score!==s.score||y.health!==s.health||y.hwhy!==s.hwhy||y.verdict!==s.verdict||JSON.stringify(y.ingredients)!==JSON.stringify(s.ingredients)){scans=scans.map(o=>o.id===y.id?y:o);if(cur?.id===y.id)cur=y;save(y)}}drawList();if(cur)show()}
 
 async function boot(){
   const t=setTimeout(()=>{if(!loaded){loaded=true;drawList();if(!scans.length)$('empty').textContent="Your shelf isn't loading. You can still rate things."}},10000);
   db=RD.db;
   if(!db){document.documentElement.classList.remove('new');clearTimeout(t);loaded=true;drawList();$('empty').textContent="Your shelf isn't available in this view.";return}
   db.collection('scans').onSnapshot(s=>{clearTimeout(t);loaded=true;scans=s.docs.map(d=>({...d.data(),id:d.id}));drawList();checkB()},()=>{clearTimeout(t);loaded=true;drawList();$('empty').textContent="Your shelf couldn't load. Reopen the app to try again."});
-  db.collection('groc').onSnapshot(s=>{groc=s.docs.map(d=>({...d.data(),id:d.id}));drawG();checkB()},()=>{});
+  db.collection('groc').onSnapshot(s=>{allg=s.docs.map(d=>({...d.data(),id:d.id}));sortG();drawG();checkB();if(listsIn)countL().then(checkB)},()=>{});
   db.collection('folders').onSnapshot(s=>{folders=s.docs.map(d=>({...d.data(),id:d.id}));drawList()},()=>{});
   db.collection('feedback').onSnapshot(s=>{notes=s.docs.map(d=>({...d.data(),id:d.id})).sort((a,b)=>b.at-a.at);drawNotes()},()=>{$('fbe').textContent="Your feedback list couldn't load. Reopen the app to try again."});
   try{(await db.collection('rules').get()).docs.forEach(d=>{const v=d.data();if(v.key)learned.set(v.key,v)})}catch{}
@@ -797,6 +891,7 @@ async function prefsIn(){
   try{const m=await db.doc('prefs/me').get();me=m.exists?m.data():null}catch{}drawMe();drawU();
   try{const p=await db.doc('prefs/main').get();prefs=true;hadPrefs=p.exists;if(p.exists){wants=(p.data().wants||[]).filter(k=>LC.NUT[k]);drawWants();drawList();if(cur&&view==='item'&&!busy)show();avoid=p.data().avoid||'';organic=p.data().organic!==false;$('avoid').value=avoid;goals=Array.isArray(p.data().goals)?p.data().goals.filter(k=>GOALS[k]):null}}catch{}
   gp=null;drawGoals();drawList();if(cur&&view==='item'&&!busy)show();
+  try{const d=await db.doc('prefs/lists').get(),v=d.exists?d.data():{},l=Array.isArray(v.lists)?v.lists.filter(x=>x?.id&&x.name).map(x=>({id:String(x.id),name:String(x.name).slice(0,40),...(x.ok?{ok:true}:{})})):[];lists=l.length?l:[{id:'main',name:'My list'}];lid=v.on||lists[0].id;made=+v.made||0;listsIn=true;sortG();drawG()}catch{listsIn=true}
   try{const h=await db.doc('prefs/recent').get();past=h.exists&&Array.isArray(h.data().list)?h.data().list.filter(x=>typeof x==='string').slice(0,12):[]}catch{}
   try{const b=await db.doc('prefs/badges').get();badges=b.exists?Object.fromEntries(Object.entries(b.data()).filter(([k,v])=>BADGES[k]&&v>0)):{}}catch{badges={}}checkB();
 }

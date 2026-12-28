@@ -48,4 +48,22 @@ globalThis.PRODUCTS = [
     link: "https://www.wholefoodsmarket.com/grocery/product/simple-mills-honey-cinnamon-sweet-thins-b08qyb28zw",
     ingredients: "Watermelon Seed Flour; Cashew Flour; Sunflower Seed Flour; Flax; Tapioca Starch; Arrowroot; Coconut Sugar; Organic Coconut Oil; Honey; Honey Extract; Organic Cinnamon; Baking Soda; Rosemary Extract; Sea Salt; Cream of Tartar; Vanilla"
   },
+  {
+    barcode: "728060104079",
+    name: "Celtic Sea Salt Light Grey",
+    category: "Food",
+    organic: false, // salt can't be certified organic
+    facts: { serv: 1, calories: 0, fat: 0, sodium: 310, carbs: 0, protein: 0, sugar: 0, total: 0 }, // 1/4 teaspoon
+    from: "Photos of the bag, December 2026",
+    ingredients: "Sea Salt"
+  },
+  {
+    barcode: "077208000330",
+    name: "The Mountain Valley Spring Water",
+    category: "Food",
+    organic: false, // water can't be certified organic
+    facts: { ml: 355, calories: 0, fat: 0, sodium: 0, carbs: 0, protein: 0, sugar: 0, total: 0 }, // 12 oz
+    from: "Photos of the bottle, December 2026",
+    ingredients: "Spring Water"
+  },
 ];
